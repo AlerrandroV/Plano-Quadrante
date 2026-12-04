@@ -302,7 +302,6 @@ function outline(g, x, y, color) {
   roundRect(g, x - 1.5, y - 1.5, CW + 3, CH + 3, 4);
   g.lineWidth = 1.6;
   g.strokeStyle = color;
-  g.shadowColor = color; g.shadowBlur = 5;
   g.stroke();
   g.restore();
 }

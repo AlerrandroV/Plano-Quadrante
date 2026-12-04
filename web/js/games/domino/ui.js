@@ -327,7 +327,7 @@ class Board {
       // Lugar da primeira peça.
       g.save();
       roundRect(g, M + T.center[0][0] * CELL + 2, M + T.center[0][1] * CELL + 2, CELL * 2 - 4, CELL - 4, 4);
-      g.fillStyle = 'rgba(255,255,255,.1)';
+      g.fillStyle = 'rgba(255,255,255,.22)';
       g.fill();
       g.restore();
     }
@@ -365,7 +365,6 @@ class Board {
         g.lineWidth = 1.6;
         g.strokeStyle = PAL.gold;
         g.globalAlpha = 0.55 + 0.45 * pulse;
-        g.shadowColor = PAL.gold; g.shadowBlur = 5 * pulse;
         g.stroke();
         g.restore();
       }
@@ -376,7 +375,7 @@ class Board {
   background(T) {
     return layer(`domino-${T.G}`, T.size, T.size, this.canvas._scale, (g) => {
       const span = T.G * CELL;
-      tableRect(g, M - 8, M - 8, span + 16, span + 16, ['#2f7a5c', FELT, FELT_D], 7, 9);
+      tableRect(g, M - 8, M - 8, span + 16, span + 16, ['#8fe6dc', '#2fc0b0', '#22a091'], 7, 9);
     });
   }
 }

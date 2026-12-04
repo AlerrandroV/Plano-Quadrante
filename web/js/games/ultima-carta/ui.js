@@ -12,9 +12,9 @@ import * as FX from './fx.js';
 
 const SIZE = 200; // mesa 200x200 (2x): cartas grandes na tela
 const DEBUG = new URLSearchParams(location.search).has('debug');
-const FELT_L = '#4b3f8f';
-const FELT = '#2f275c';
-const FELT_D = '#1b1638';
+const FELT_L = '#cbbcff';
+const FELT = '#a996ff';
+const FELT_D = '#8a72ff';
 
 const ui = { board: null, last: null, snd: null };
 
@@ -378,8 +378,6 @@ class Board {
     circle(g, rx, ry, 33);
     g.lineWidth = 4;
     g.strokeStyle = ramp[1];
-    g.shadowColor = ramp[0];
-    g.shadowBlur = 8;
     g.stroke();
     g.restore();
     if (s.color) {
@@ -387,9 +385,7 @@ class Board {
       g.save();
       circle(g, rx, ry - 34, 8.5);
       g.fillStyle = ramp[1];
-      g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 3;
       g.fill();
-      g.shadowBlur = 0;
       g.lineWidth = 1.4; g.strokeStyle = '#fff'; g.stroke();
       g.restore();
       drawSuit(g, rx - 5, ry - 39, s.color, '#fff', 10);

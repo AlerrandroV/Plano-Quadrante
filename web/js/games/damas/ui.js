@@ -310,20 +310,13 @@ class Board {
     return layer(`damas-${this.flip ? 'f' : 'n'}`, BW, BW, this.canvas._scale, (g) => {
       const span = D.N * CELL;
       // Moldura de madeira escura com cantos arredondados.
-      tableRect(g, M - 9, M - 9, span + 18, span + 18, ['#000', '#000', '#000'], 9, 8);
+      tableRect(g, M - 9, M - 9, span + 18, span + 18, ['#cbbcff', '#9b86ff', '#9b86ff'], 9, 8);
       for (let i = 0; i < D.N * D.N; i++) {
         const { x, y } = cellXY(i, this.flip);
         const dark = D.isDark(i);
-        const gr = g.createLinearGradient(x, y, x + CELL, y + CELL);
-        if (dark) { gr.addColorStop(0, '#3b3d4c'); gr.addColorStop(1, '#262733'); } else { gr.addColorStop(0, '#f7f5ee'); gr.addColorStop(1, '#dedad0'); }
-        g.fillStyle = gr;
+        g.fillStyle = dark ? '#c9bdfc' : '#ffffff';
         g.fillRect(x, y, CELL, CELL);
       }
-      // Brilho suave sobre o tabuleiro todo.
-      const shine = g.createLinearGradient(M, M, M + span, M + span);
-      shine.addColorStop(0, 'rgba(255,255,255,.08)'); shine.addColorStop(0.5, 'rgba(255,255,255,0)'); shine.addColorStop(1, 'rgba(0,0,0,.12)');
-      g.fillStyle = shine;
-      g.fillRect(M, M, span, span);
     });
   }
 
@@ -349,7 +342,7 @@ class Board {
         const { x, y } = cellXY(i, this.flip);
         g.save();
         roundRect(g, x + 1.5, y + 1.5, CELL - 3, CELL - 3, 4);
-        g.lineWidth = 1.4; g.strokeStyle = 'rgba(214,170,90,.75)'; g.stroke();
+        g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,111,165,.85)'; g.stroke();
         g.restore();
       }
     }
@@ -397,9 +390,7 @@ class Board {
       g.save();
       g.beginPath(); g.moveTo(cx - 5.5, top); g.lineTo(cx + 5.5, top); g.lineTo(cx, top + 6.5); g.closePath();
       g.fillStyle = PAL.cyan;
-      g.shadowColor = 'rgba(115,239,247,.8)'; g.shadowBlur = 5;
       g.fill();
-      g.shadowBlur = 0;
       g.lineWidth = 0.8; g.strokeStyle = PAL.ink; g.lineJoin = 'round'; g.stroke();
       g.restore();
       return;
@@ -410,8 +401,6 @@ class Board {
     roundRect(g, x + 2, y + 2, CELL - 4, CELL - 4, 6);
     g.lineWidth = 2.2;
     g.strokeStyle = color;
-    g.shadowColor = color;
-    g.shadowBlur = 7 * pulse;
     g.globalAlpha = 0.6 + 0.4 * pulse;
     g.stroke();
     if (m.kind === 'target' && !this.state.board[m.i]) {

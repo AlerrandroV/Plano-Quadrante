@@ -1,7 +1,7 @@
 # Plano Quadrante · plataforma de jogos
 
 Plataforma de **jogos de tabuleiro e de cartas para jogar junto, sem
-internet**, com visual vetorial moderno (formas suaves, gradientes e sombras). O app se chama Plano Quadrante e
+internet**, com visual vetorial em cores sólidas e amigáveis (tema claro). O app se chama Plano Quadrante e
 começou com um jogo novo, hoje chamado *Domínio da Teia*, um
 jogo novo sobre o plano cartesiano, e agora reúne vários jogos com a mesma
 identidade visual.
@@ -391,20 +391,22 @@ fazer com um site `AlerrandroV.github.io`, mas aí quem **não** tem o app
 precisaria de internet para abrir o convite. O botão *Abrir no app* resolve
 com um toque, sem domínio e sem internet.
 
-## Gráficos vetoriais
+## Gráficos vetoriais, cores sólidas
 
-Tudo o que aparece nos jogos é desenhado com curvas, gradientes e sombras
-suaves (`ui/gfx.js`), na **resolução real da tela**: o canvas de cada mesa
-ganha os pixels que o aparelho tem (2x, 3x), então as formas ficam nítidas
-em qualquer celular, sem serrilhado.
+Tudo o que aparece nos jogos é desenhado com curvas (`ui/gfx.js`), na
+**resolução real da tela**: o canvas de cada mesa ganha os pixels que o
+aparelho tem (2x, 3x), então as formas ficam nítidas em qualquer celular.
 
-- **Peças:** peão, aranha (patas articuladas, olhos, marca nas costas), pedra de damas (espessura, anéis em relevo, coroa dourada), dado de 8 faces com luz por face, peça de dominó marfim com pino dourado.
-- **Mesas:** madeira e feltro com luz no centro (redonda na Última Carta e no Pife, oval no Poker, retangular no Dominó e nas Damas); a teia do Domínio da Teia com fios curvos de verdade, orvalho e o miolo dourado brilhando.
-- **Cartas:** o baralho francês com naipes desenhados por curvas, pips de verdade e figuras no Valete, Dama e Rei; as cartas da Última Carta com chama, gota, folha e sol.
-- **Marcas de jogada:** anéis que pulsam suavemente, setinhas que flutuam, faíscas na captura.
-- **Texto:** fontes Fredoka (títulos e botões) e Nunito (textos), guardadas no app para funcionar sem internet.
-- **Interface:** botões, painéis e janelas com cantos arredondados, gradientes e sombras.
-- **Área do jogador enxuta:** em todos os jogos menos o Domínio da Teia, o seu "painel" é só uma faixa fina (nome, cor e números) com a mão e os botões direto sobre o fundo; a mesa fica com o resto da tela. No Domínio da Teia continua o painel com os dados e as cartas especiais. Na mesma tela (dois jogadores no mesmo aparelho), os dois lados mantêm os painéis.
+O tema é **claro, de cores sólidas** (sem gradientes, sem madeira, sem
+dourado, sem marrom/laranja/azul escuro na interface):
+- **Fundo e superfícies:** lilás bem clarinho e branco; textos em grafite.
+- **Destaques:** violeta (botões principais, títulos, marcas de jogada), verde-água/menta (ação secundária, vez do jogador), rosa (coroa das damas, centro da teia, selos de nível, pino do dominó).
+- **Mesas:** lisas, de uma cor só, com a borda um tom mais escuro: lilás na Última Carta, verde nos jogos de baralho, verde-água no Dominó, lilás e branco nas Damas, a teia clara com fios lilases.
+- **Peças e cartas:** cores chapadas com contorno fino; cartas brancas com naipes sólidos; versos violeta.
+- **Cores dos jogadores:** continuam as 10 para escolher (o laranja é uma delas), em tons mais claros.
+- **Ícone do app:** peão branco sobre violeta.
+- **Fontes:** Fredoka (títulos e botões) e Nunito (textos), guardadas no app.
+- **Área do jogador enxuta:** em todos os jogos menos o Domínio da Teia, o seu "painel" é só uma faixa fina (nome, cor e números) com a mão e os botões direto sobre o fundo; a mesa fica com o resto da tela. No Domínio da Teia continua o painel com os dados e as cartas especiais. Na mesma tela (dois jogadores no mesmo aparelho), os dois lados mantêm os painéis, e o fundo assume um tom bem claro da cor de quem está na vez.
 
 As mesas continuam desenhando em "unidades" fixas (o tabuleiro de damas tem
 316 unidades, a teia 300): só a escala muda conforme a tela. Fundos e

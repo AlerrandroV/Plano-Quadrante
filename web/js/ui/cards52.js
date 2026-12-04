@@ -26,8 +26,8 @@ export function cardLabel(code) {
   return `${RANK_NAME[rankOf(code)]} de ${SUIT_NAME[suitOf(code)]}`;
 }
 
-const RED = ['#ff8a8a', '#d8344f', '#8a1c2c'];
-const BLACK = ['#6a7090', '#22253a', '#0e0f18'];
+const RED = ['#ffa3b0', '#f2546b', '#d63a52'];
+const BLACK = ['#7a7590', '#2d2840', '#1f1b2e'];
 const ramp = (suit) => (suit === 0 || suit === 2 ? RED : BLACK);
 
 // ---------------------------------------------------------- naipes
@@ -87,9 +87,7 @@ function suitAt(g, x, y, size, suit, color = null, flip = false) {
   SUIT_PATHS[suit](g);
   if (color) g.fillStyle = color;
   else {
-    const gr = g.createLinearGradient(0, 0, 0.5, 1);
-    gr.addColorStop(0, R[0]); gr.addColorStop(0.45, R[1]); gr.addColorStop(1, R[2]);
-    g.fillStyle = gr;
+    g.fillStyle = R[1];
   }
   g.fill();
   g.restore();
@@ -118,7 +116,7 @@ function body(g, fill = '#fdfdf8') {
   g.fillStyle = fill;
   g.fill();
   g.lineWidth = 0.5;
-  g.strokeStyle = 'rgba(0,0,0,.4)';
+  g.strokeStyle = 'rgba(60,40,120,.28)';
   g.stroke();
 }
 
@@ -163,9 +161,7 @@ function face(g, code) {
   const C = ramp(s);
   const x0 = 6.5; const y0 = 4.5; const w = 19; const h = 37;
   roundRect(g, x0, y0, w, h, 1.6);
-  const bg = g.createLinearGradient(0, y0, 0, y0 + h);
-  bg.addColorStop(0, '#fff7e0'); bg.addColorStop(1, '#f3e2b8');
-  g.fillStyle = bg;
+  g.fillStyle = '#f3efff';
   g.fill();
   g.lineWidth = 0.8;
   g.strokeStyle = C[1];
@@ -175,10 +171,7 @@ function face(g, code) {
     // Roupa.
     g.beginPath();
     g.moveTo(cx - 8, 23); g.quadraticCurveTo(cx - 7, 17.5, cx, 16.8); g.quadraticCurveTo(cx + 7, 17.5, cx + 8, 23); g.closePath();
-    const robe = g.createLinearGradient(0, 16, 0, 23);
-    robe.addColorStop(0, C[0]); robe.addColorStop(1, C[1]);
-    g.fillStyle = robe; g.fill();
-    g.strokeStyle = GOLD[3]; g.lineWidth = 0.5; g.stroke();
+    g.fillStyle = C[1]; g.fill();
     // Gola dourada e naipe no peito.
     g.beginPath(); g.moveTo(cx - 3, 17.2); g.lineTo(cx, 19.4); g.lineTo(cx + 3, 17.2); g.strokeStyle = GOLD[2]; g.lineWidth = 0.9; g.stroke();
     suitAt(g, cx - 1.8, 19.6, 3.6, s, '#fff');
@@ -208,12 +201,10 @@ function face(g, code) {
     } else {
       const top = r === 13 ? 6.2 : 6.8;
       g.moveTo(cx - 3.8, 10.4); g.lineTo(cx - 4, top + 1); g.lineTo(cx - 1.9, top + 2.4); g.lineTo(cx, top); g.lineTo(cx + 1.9, top + 2.4); g.lineTo(cx + 4, top + 1); g.lineTo(cx + 3.8, 10.4); g.closePath();
-      const gr = g.createLinearGradient(0, top, 0, 10.4);
-      gr.addColorStop(0, GOLD[0]); gr.addColorStop(1, GOLD[3]);
-      g.fillStyle = gr;
+      g.fillStyle = GOLD[2];
     }
     g.fill();
-    g.strokeStyle = GOLD[4]; g.lineWidth = 0.35; g.stroke();
+
     if (r === 11) { g.fillStyle = GOLD[1]; g.fillRect(cx - 4.2, 9.8, 8.4, 0.9); }
   };
   g.save();
@@ -259,11 +250,8 @@ function paintJoker(g) {
     if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
   }
   g.closePath();
-  const gr = g.createLinearGradient(-11, -11, 11, 11);
-  cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c));
-  g.fillStyle = gr;
+  g.fillStyle = '#9b7bff';
   g.fill();
-  g.strokeStyle = PAL.ink; g.lineWidth = 0.6; g.lineJoin = 'round'; g.stroke();
   g.restore();
   outlinedText(g, '★', 5, 6, 6, '#7e4fd6', 'rgba(0,0,0,0)');
   outlinedText(g, '★', CW - 5, CH - 6, 6, '#7e4fd6', 'rgba(0,0,0,0)');
@@ -272,13 +260,11 @@ function paintJoker(g) {
 function paintBack(g) {
   body(g, '#fdfdf8');
   roundRect(g, 2, 2, CW - 4, CH - 4, 2);
-  const gr = g.createLinearGradient(0, 0, CW, CH);
-  gr.addColorStop(0, '#d8485e'); gr.addColorStop(1, '#8a2238');
-  g.fillStyle = gr;
+  g.fillStyle = '#7c5cff';
   g.fill();
   g.save();
   g.clip();
-  g.strokeStyle = 'rgba(255,255,255,.14)';
+  g.strokeStyle = 'rgba(255,255,255,.16)';
   g.lineWidth = 0.5;
   for (let i = -CH; i < CW + CH; i += 3) {
     g.beginPath(); g.moveTo(i, 0); g.lineTo(i + CH, CH); g.stroke();
@@ -289,9 +275,7 @@ function paintBack(g) {
   g.save();
   g.translate(CW / 2, CH / 2);
   g.beginPath(); g.moveTo(0, -9.5); g.lineTo(8, 0); g.lineTo(0, 9.5); g.lineTo(-8, 0); g.closePath();
-  const eg = g.createLinearGradient(0, -9, 0, 9);
-  eg.addColorStop(0, GOLD[0]); eg.addColorStop(1, GOLD[2]);
-  g.fillStyle = eg; g.fill();
+  g.fillStyle = '#ffffff'; g.fill();
   g.lineWidth = 0.8; g.strokeStyle = '#fff'; g.stroke();
   g.restore();
   for (let s = 0; s < 4; s++) suitAt(g, CW / 2 - 4.2 + (s % 2) * 4.4, CH / 2 - 4.2 + Math.floor(s / 2) * 4.4, 4, s);
@@ -305,17 +289,11 @@ export function drawCard52(ctx, x, y, code, { back = false, glow = null, dim = f
   const img = back ? cached('back', paintBack) : cached(`c${code}`, (g) => paintFace(g, code));
   ctx.save();
   if (glow) {
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 6;
     roundRect(ctx, x - 1.2, y - 1.2, CW + 2.4, CH + 2.4, 4);
     ctx.fillStyle = glow;
     ctx.fill();
-    ctx.shadowBlur = 0;
   }
   if (dim) ctx.globalAlpha = 0.5;
-  ctx.shadowColor = 'rgba(0,0,0,.3)';
-  ctx.shadowBlur = glow ? 0 : 2.5;
-  ctx.shadowOffsetY = 0.8;
   ctx.drawImage(img, x, y, CW, CH);
   ctx.restore();
 }
@@ -332,9 +310,7 @@ export function drawSlot(ctx, x, y, color = 'rgba(255,255,255,.28)') {
 }
 
 /** Mesa de feltro lisa (fundo dos jogos de cartas). */
-export function felt(g, w, h, base = '#1d4a3a', dark = '#12322a') {
-  const gr = g.createRadialGradient(w / 2, h * 0.4, 1, w / 2, h / 2, Math.max(w, h) * 0.75);
-  gr.addColorStop(0, mix(base, '#ffffff', 0.12)); gr.addColorStop(0.6, base); gr.addColorStop(1, dark);
-  g.fillStyle = gr;
+export function felt(g, w, h, base = '#3cc68a', dark = '#2aa772') {
+  g.fillStyle = base;
   g.fillRect(0, 0, w, h);
 }

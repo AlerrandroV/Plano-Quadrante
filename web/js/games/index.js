@@ -160,24 +160,20 @@ export function capacityText(game) {
 // 128x80, desenhadas com as mesmas peças dos jogos.
 /** Fundo de feltro (gradiente) para as ilustrações. */
 function feltArt(g, light, base, dark) {
-  const gr = g.createRadialGradient(ART_W / 2, ART_H * 0.35, 4, ART_W / 2, ART_H / 2, ART_W * 0.7);
-  gr.addColorStop(0, light); gr.addColorStop(0.6, base); gr.addColorStop(1, dark);
-  g.fillStyle = gr;
+  g.fillStyle = base;
   g.fillRect(0, 0, ART_W, ART_H);
 }
 
 function artTeia(g) {
-  const sky = g.createRadialGradient(40, 40, 4, 40, 40, 90);
-  sky.addColorStop(0, '#2c3456'); sky.addColorStop(1, '#141629');
-  g.fillStyle = sky; g.fillRect(0, 0, ART_W, ART_H);
+  g.fillStyle = '#f6f4ff'; g.fillRect(0, 0, ART_W, ART_H);
   // Teia: fios curvos para os eixos, eixos retos, miolo dourado.
   const cx = 40; const cy = 40; const st = 9;
   g.lineWidth = 0.6;
   g.lineCap = 'round';
   for (let j = -4; j <= 4; j++) {
     if (j === 0) continue;
-    const edgeH = j === 4 ? TEAM.azul.light : j === -4 ? TEAM.verde.light : 'rgba(190,204,232,.7)';
-    const edgeV = j === 4 ? TEAM.laranja.light : j === -4 ? TEAM.vermelho.light : 'rgba(190,204,232,.7)';
+    const edgeH = j === 4 ? TEAM.azul.base : j === -4 ? TEAM.verde.base : '#cdc5ef';
+    const edgeV = j === 4 ? TEAM.laranja.base : j === -4 ? TEAM.vermelho.base : '#cdc5ef';
     g.beginPath();
     for (let i = -4; i < 4; i++) {
       const y = cy - j * st; const tw = j > 0 ? 3 : -3;
@@ -191,9 +187,9 @@ function artTeia(g) {
     }
     g.strokeStyle = edgeV; g.stroke();
   }
-  g.strokeStyle = '#e8eefc'; g.lineWidth = 1;
+  g.strokeStyle = '#9b86ff'; g.lineWidth = 1.2;
   g.beginPath(); g.moveTo(cx, cy - 36); g.lineTo(cx, cy + 36); g.moveTo(cx - 36, cy); g.lineTo(cx + 36, cy); g.stroke();
-  g.fillStyle = PAL.gold; g.beginPath(); g.arc(cx, cy, 2.6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ff6fa5'; g.beginPath(); g.arc(cx, cy, 2.6, 0, Math.PI * 2); g.fill();
   drawSpider(g, cx - 2 * st - 12, cy - 2 * st - 11, 'azul');
   drawSpider(g, cx + st - 12, cy + st - 11, 'laranja', { level: 2 });
   drawSpider(g, cx + 3 * st - 12, cy - 3 * st - 11, 'verde');
@@ -209,9 +205,7 @@ function artDamas(g) {
       const dark = (r + c) % 2 === 1;
       const x = c * cell;
       const y = r * cell - 8;
-      const gr = g.createLinearGradient(x, y, x + cell, y + cell);
-      if (dark) { gr.addColorStop(0, '#3b3d4c'); gr.addColorStop(1, '#262733'); } else { gr.addColorStop(0, '#f7f5ee'); gr.addColorStop(1, '#dedad0'); }
-      g.fillStyle = gr;
+      g.fillStyle = dark ? '#c9bdfc' : '#ffffff';
       g.fillRect(x, y, cell, cell);
       if (!dark) continue;
       if (r === 0) drawDisc(g, x + 2, y + 2, 'preto');
@@ -223,7 +217,7 @@ function artDamas(g) {
 }
 
 function artDomino(g) {
-  feltArt(g, '#2f7a5c', '#1d4a3a', '#10302a');
+  feltArt(g, '#8fe6dc', '#2fc0b0', '#22a091');
   // Uma fila de peças e duas peças "na mão", viradas.
   drawTile(g, 2, 26, false, 6, 6);
   drawTile(g, 50, 26, false, 6, 3);
@@ -233,7 +227,7 @@ function artDomino(g) {
 }
 
 function artCartas(g) {
-  feltArt(g, '#4b3f8f', '#2f275c', '#1b1638');
+  feltArt(g, '#cbbcff', '#a996ff', '#8a72ff');
   // Leque de cartas: monte virado, um número, um Pula e um Coringa +4.
   const C = ucRules.CARDS;
   const find = (c, k, v) => C.findIndex((x) => x.c === c && x.k === k && (v == null || x.v === v));
@@ -246,7 +240,7 @@ function artCartas(g) {
 }
 
 function artPife(g) {
-  feltArt(g, '#2f7a5c', '#1d4a3a', '#10302a');
+  feltArt(g, '#8fe3bd', '#3cc68a', '#2aa772');
   // Uma sequência (7-8-9 de copas) e uma trinca de Reis.
   [[2, 7], [2, 8], [2, 9]].forEach(([s, r], i) => drawCard52(g, 4 + i * 18, 6 + i * 3, codeOf(s, r)));
   drawCard52(g, 70, 26, codeOf(3, 13));
@@ -255,14 +249,14 @@ function artPife(g) {
 }
 
 function artPoker(g) {
-  feltArt(g, '#2f8a64', '#1f5a44', '#123a2c');
+  feltArt(g, '#8fe3bd', '#36b97f', '#279c69');
   // Par de Ases na mão e pilhas de fichas.
   drawCard52(g, 10, 18, codeOf(3, 1));
   drawCard52(g, 30, 24, codeOf(2, 1));
   const stack = (x, n, b, l) => {
     for (let i = 0; i < n; i++) {
       const y = 66 - i * 3.2;
-      g.beginPath(); g.ellipse(x + 9, y + 1.6, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill();
+      g.beginPath(); g.ellipse(x + 9, y + 1.6, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(60,40,120,.25)'; g.fill();
       g.beginPath(); g.ellipse(x + 9, y, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = b; g.fill();
       g.lineWidth = 0.6; g.strokeStyle = l; g.stroke();
       g.setLineDash([1.6, 2]); g.strokeStyle = '#fff';
@@ -270,13 +264,13 @@ function artPoker(g) {
       g.setLineDash([]);
     }
   };
-  stack(72, 9, '#d8344f', '#ff8293');
-  stack(96, 6, '#3b6fd9', '#73b7ff');
-  stack(84, 3, '#f2b84b', '#fff3a0');
+  stack(72, 9, '#f2546b', '#ffa3b0');
+  stack(96, 6, '#4a8cff', '#9ec3ff');
+  stack(84, 3, '#9b7bff', '#cbbcff');
 }
 
 function artSolitario(g) {
-  feltArt(g, '#2f7a5c', '#1d4a3a', '#10302a');
+  feltArt(g, '#8fe3bd', '#3cc68a', '#2aa772');
   // Três colunas em cascata e as fundações com os Ases.
   const col = (x, cards) => cards.forEach((c, k) => drawCard52(g, x, 4 + k * 9, c, { back: c < 0 }));
   col(2, [-1, codeOf(3, 9), codeOf(2, 8)]);

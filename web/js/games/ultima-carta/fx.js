@@ -127,10 +127,7 @@ function badge(c, paintInside) {
   g.save();
   circle(g, S / 2, S / 2, 14); g.clip();
   if (c) {
-    const [L, B, D] = SUIT_RAMP[c];
-    const gr = g.createLinearGradient(0, 0, S * 0.6, S);
-    gr.addColorStop(0, L); gr.addColorStop(0.5, B); gr.addColorStop(1, D);
-    g.fillStyle = gr;
+    g.fillStyle = SUIT_RAMP[c][1];
     g.fillRect(0, 0, S, S);
   } else {
     Object.keys(SUIT_RAMP).forEach((k, i) => { g.fillStyle = SUIT_RAMP[k][1]; g.fillRect(i % 2 ? S / 2 : 0, i < 2 ? 0 : S / 2, S / 2, S / 2); });
@@ -145,8 +142,8 @@ function badge(c, paintInside) {
 }
 
 function symbol(e) {
-  if (e.t === 'skip') return badge(e.c, (g, S) => drawSkipIcon(g, S / 2, S / 2, 20, '#fff', 'rgba(0,0,0,.35)'));
-  if (e.t === 'reverse') return badge(e.c, (g, S) => drawReverseIcon(g, S / 2, S / 2, 21, '#fff', 'rgba(0,0,0,.35)', e.dir < 0));
+  if (e.t === 'skip') return badge(e.c, (g, S) => drawSkipIcon(g, S / 2, S / 2, 20, '#fff'));
+  if (e.t === 'reverse') return badge(e.c, (g, S) => drawReverseIcon(g, S / 2, S / 2, 21, '#fff', null, e.dir < 0));
   const txt = `+${e.n}`;
   return badge(e.c, (g, S) => outlinedText(g, txt, S / 2, S / 2, txt.length > 2 ? 11 : 14, '#fff', PAL.ink));
 }

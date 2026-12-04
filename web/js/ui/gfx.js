@@ -6,33 +6,35 @@
 // triplo, conforme a tela do aparelho) e uma transformação de escala: as
 // formas saem nítidas em qualquer tamanho.
 
-// Paleta base.
+// Paleta base (tema claro, cores sólidas).
 export const PAL = {
-  ink: '#1a1c2c',
-  night: '#29304a',
-  slate: '#333c57',
-  steel: '#566c86',
-  fog: '#94b0c2',
-  white: '#f4f4f4',
-  gold: '#ffcd75',
-  danger: '#ff3b55',
-  cyan: '#73eff7',
+  ink: '#2d2840',   // contornos e textos escuros
+  night: '#ece9f7',
+  slate: '#ffffff',
+  steel: '#c9c3e3',
+  fog: '#77708f',
+  white: '#ffffff',
+  gold: '#7c5cff',  // destaque (violeta)
+  danger: '#f43f5e',
+  cyan: '#14b8a6',
+  pink: '#ff6fa5',
+  mint: '#2ec4a0',
 };
 
 // Cada cor de jogador: clara, base, escura e contorno (`edge`).
 export const TEAM = {
-  azul: { light: '#73b7ff', base: '#3b6fd9', dark: '#22357a' },
-  vermelho: { light: '#ff8293', base: '#d8344f', dark: '#6e1a2c' },
-  verde: { light: '#a7f070', base: '#38b764', dark: '#1d6b4d' },
-  laranja: { light: '#ffd27a', base: '#f0882e', dark: '#9a4a17' },
-  roxo: { light: '#c79bff', base: '#7e4fd6', dark: '#3d2373' },
-  rosa: { light: '#ffb3e0', base: '#e85cb0', dark: '#7d2560' },
-  amarelo: { light: '#fff3a0', base: '#f2cf2e', dark: '#8f7414' },
-  ciano: { light: '#b8fbff', base: '#36c4d6', dark: '#1a6a78' },
-  branco: { light: '#ffffff', base: '#e4e8ee', dark: '#9aa6b8' },
-  preto: { light: '#7a7f99', base: '#3a3d52', dark: '#1f2130', edge: '#a9b4cc' },
+  azul: { light: '#9ec3ff', base: '#4a8cff', dark: '#2f6fe0' },
+  vermelho: { light: '#ffa3b0', base: '#f2546b', dark: '#d63a52' },
+  verde: { light: '#9be8bf', base: '#2ec47a', dark: '#20a363' },
+  laranja: { light: '#ffc79b', base: '#ff9a4d', dark: '#e57e2e' },
+  roxo: { light: '#cbbcff', base: '#9b7bff', dark: '#7c5cff' },
+  rosa: { light: '#ffb8d2', base: '#ff6fa5', dark: '#e8508a' },
+  amarelo: { light: '#fff0a0', base: '#f2c81f', dark: '#d9ae08' },
+  ciano: { light: '#9ff0ea', base: '#22c3c3', dark: '#12a5a5' },
+  branco: { light: '#ffffff', base: '#ffffff', dark: '#d6d1e6', edge: '#9a94ae' },
+  preto: { light: '#7a7590', base: '#4a4560', dark: '#36324a', edge: '#2d2840' },
 };
-for (const t of Object.values(TEAM)) t.edge ??= '#1a1c2c';
+for (const t of Object.values(TEAM)) t.edge ??= t.dark;
 
 export const FONT = "'Fredoka', 'Nunito', system-ui, sans-serif";
 export const FONT_TEXT = "'Nunito', 'Fredoka', system-ui, sans-serif";
@@ -53,7 +55,8 @@ export function ramp(color) {
   const t = TEAM[color] || TEAM.branco;
   return [mix(t.light, '#ffffff', 0.45), t.light, t.base, mix(t.base, t.dark, 0.55), t.dark, t.edge];
 }
-export const GOLD = ['#fff6c8', '#ffe08a', '#f2b84b', '#c98b3a', '#7a4e1c'];
+// Destaque (coroa, selos, pino do dominó): rosa — nada de dourado.
+export const GOLD = ['#ffe1ee', '#ffb3cf', '#ff6fa5', '#e8508a', '#b8306a'];
 
 // ----------------------------------------------------------- canvas
 const DPR = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
@@ -138,15 +141,17 @@ export function circle(g, x, y, r) {
   g.arc(x, y, r, 0, Math.PI * 2);
 }
 
-/** Gradiente radial com luz vindo de cima, à esquerda. */
+/**
+ * Cor de preenchimento a partir de uma lista (claro -> escuro). No tema de
+ * cores sólidas, devolve o tom do meio (sem gradiente).
+ */
 export function litGradient(g, cx, cy, r, colors) {
-  const gr = g.createRadialGradient(cx - r * 0.45, cy - r * 0.5, r * 0.1, cx, cy, r * 1.15);
-  colors.forEach((c, i) => gr.addColorStop(i / (colors.length - 1), c));
-  return gr;
+  return colors[Math.ceil((colors.length - 1) / 2)];
 }
 
 /** Sombra suave embaixo das peças. */
 export function softShadow(g, cx, cy, rx, ry, alpha = 0.28) {
+  alpha *= 0.45; // sombras discretas no tema claro
   g.save();
   g.fillStyle = `rgba(0,0,0,${alpha})`;
   g.beginPath();
@@ -226,7 +231,7 @@ export function drawPawn(ctx, x, y, color, { level = 0, ghost = false } = {}) {
   softShadow(ctx, 12, 21.6, 9, 2.2);
   const fill = litGradient(ctx, 12, 12, 13, [mix(t.light, '#fff', 0.35), t.light, t.base, t.dark]);
   ctx.fillStyle = fill;
-  ctx.strokeStyle = mix(t.dark, '#000', 0.3);
+  ctx.strokeStyle = t.edge;
   ctx.lineWidth = 0.9;
   ctx.lineJoin = 'round';
   // Base.
@@ -244,7 +249,7 @@ export function drawPawn(ctx, x, y, color, { level = 0, ghost = false } = {}) {
   // Cabeça.
   circle(ctx, 12, 6.6, 4.3); ctx.fill(); ctx.stroke();
   // Brilho.
-  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
   ctx.beginPath(); ctx.ellipse(10.4, 5, 1.4, 1, -0.6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   if (level > 0) levelBadge(ctx, x + 19, y + 17, level);
@@ -261,7 +266,7 @@ export function drawSpider(ctx, x, y, color, { level = 0, ghost = false } = {}) 
   if (ghost) ctx.globalAlpha = 0.45;
   softShadow(ctx, 12, 20, 7.5, 2);
   // Patas: 4 de cada lado, articuladas.
-  ctx.strokeStyle = mix(t.dark, '#000', 0.35);
+  ctx.strokeStyle = t.edge;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 1.35;
@@ -312,15 +317,13 @@ function crown(ctx, cx, cy, w) {
   ctx.lineTo(w, h * 0.25);
   ctx.lineTo(w, h);
   ctx.closePath();
-  const gr = ctx.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, GOLD[0]); gr.addColorStop(0.5, GOLD[2]); gr.addColorStop(1, GOLD[3]);
-  ctx.fillStyle = gr;
+  ctx.fillStyle = GOLD[2];
   ctx.fill();
   ctx.lineWidth = 0.8;
   ctx.strokeStyle = GOLD[4];
   ctx.lineJoin = 'round';
   ctx.stroke();
-  ctx.fillStyle = PAL.danger;
+  ctx.fillStyle = '#fff';
   circle(ctx, w * 0.5, h * 0.72, w * 0.08); ctx.fill();
   ctx.restore();
 }
@@ -339,11 +342,11 @@ export function drawDisc(ctx, x, y, color, { king = false, ghost = false } = {})
   circle(ctx, 14, 13.6, 12.2);
   const dark = color === 'preto';
   ctx.fillStyle = litGradient(ctx, 14, 13.6, 12.2, dark
-    ? ['#6a6f8a', '#3a3d52', '#24263a', '#14151e']
+    ? ['#7a7590', '#4a4560', '#403b55', '#2d2840']
     : [mix(t.light, '#fff', 0.4), t.light, t.base, mix(t.base, t.dark, 0.5)]);
   ctx.fill();
   ctx.lineWidth = 0.8;
-  ctx.strokeStyle = t.edge === '#1a1c2c' ? mix(t.dark, '#000', 0.3) : t.edge;
+  ctx.strokeStyle = t.edge;
   ctx.stroke();
   // Anéis em relevo.
   ctx.lineWidth = 1.1;
@@ -388,9 +391,9 @@ export function drawDie(ctx, x, y, value, color, { dim = false } = {}) {
   ctx.beginPath(); ctx.moveTo(...left); ctx.lineTo(...right); ctx.moveTo(...top); ctx.lineTo(...bottom); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(...top); ctx.lineTo(...right); ctx.lineTo(...bottom); ctx.lineTo(...left); ctx.closePath();
   ctx.lineWidth = 1.6;
-  ctx.strokeStyle = mix(t.dark, '#000', 0.35);
+  ctx.strokeStyle = t.edge;
   ctx.stroke();
-  outlinedText(ctx, value, c, c, 17, '#fff', mix(t.dark, '#000', 0.4));
+  outlinedText(ctx, value, c, c, 17, '#fff', t.edge);
   ctx.restore();
 }
 
@@ -419,30 +422,20 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
   ctx.translate(x, y);
   if (glow) {
     ctx.save();
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 6;
-    roundRect(ctx, -1.2, -1.2, w + 2.4, h + 2.4, 5);
+    roundRect(ctx, -1.6, -1.6, w + 3.2, h + 3.2, 5);
     ctx.fillStyle = glow;
     ctx.fill();
     ctx.restore();
   }
   if (dim) ctx.globalAlpha = 0.45;
   // Sombra e corpo.
-  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.fillStyle = 'rgba(60,40,120,.14)';
   roundRect(ctx, 0.8, 1.4, w, h, 4); ctx.fill();
   roundRect(ctx, 0.3, 0.3, w - 0.6, h - 0.6, 4);
-  if (back) {
-    const gr = ctx.createLinearGradient(0, 0, w, h);
-    gr.addColorStop(0, '#6a55a0'); gr.addColorStop(1, '#2f2450');
-    ctx.fillStyle = gr;
-  } else {
-    const gr = ctx.createLinearGradient(0, 0, w * 0.4, h);
-    gr.addColorStop(0, '#fffdf6'); gr.addColorStop(0.6, '#f3ead4'); gr.addColorStop(1, '#e2d5b4');
-    ctx.fillStyle = gr;
-  }
+  ctx.fillStyle = back ? '#9b86ff' : '#ffffff';
   ctx.fill();
   ctx.lineWidth = 0.8;
-  ctx.strokeStyle = back ? '#1f1838' : '#8f7f5c';
+  ctx.strokeStyle = back ? '#7c5cff' : '#cfc8e3';
   ctx.stroke();
   if (back) {
     // Losango no verso.
@@ -453,7 +446,7 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
     return;
   }
   // Divisória e pino.
-  ctx.strokeStyle = '#a8977a';
+  ctx.strokeStyle = '#d6d1e6';
   ctx.lineWidth = 0.9;
   ctx.beginPath();
   if (vertical) { ctx.moveTo(3.5, 24); ctx.lineTo(20.5, 24); } else { ctx.moveTo(24, 3.5); ctx.lineTo(24, 20.5); }
@@ -465,7 +458,7 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
       const [qx, qy] = rot ? [py, 18 - px] : [px, py];
       const cx = ox + qx + 2;
       const cy = oy + qy + 2;
-      ctx.fillStyle = litGradient(ctx, cx, cy, 2.1, ['#5a5f80', '#1a1c2c', '#0b0c14']);
+      ctx.fillStyle = PAL.ink;
       circle(ctx, cx, cy, 2.05); ctx.fill();
     }
   };
@@ -475,77 +468,37 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
 }
 
 // ------------------------------------------------------------- mesas
-const WOOD = ['#a8774c', '#7a4f2e', '#4a2c17', '#2a160c'];
-
-/** Feltro: centro mais claro, bordas mais escuras. */
-function feltGradient(g, cx, cy, r, [light, base, dark]) {
-  const gr = g.createRadialGradient(cx, cy - r * 0.25, r * 0.05, cx, cy, r * 1.05);
-  gr.addColorStop(0, light); gr.addColorStop(0.6, base); gr.addColorStop(1, dark);
-  return gr;
-}
-
-/** Borda de madeira (o caminho já definido) com luz em cima. */
-function woodStroke(g, width, x0, y0, x1, y1) {
-  const gr = g.createLinearGradient(x0, y0, x1, y1);
-  gr.addColorStop(0, WOOD[0]); gr.addColorStop(0.45, WOOD[1]); gr.addColorStop(1, WOOD[2]);
-  g.lineWidth = width;
-  g.strokeStyle = gr;
-  g.stroke();
-}
+// Mesas lisas: tampo de uma cor só e borda da mesma cor, um tom mais escuro.
+// felt = [claro, base, escuro]: o tampo usa a base; a borda, o escuro.
 
 /** Mesa redonda (centro cx, cy; raio externo r). */
 export function tableRound(g, cx, cy, r, felt) {
-  const rim = r * 0.085;
+  const rim = r * 0.07;
   g.save();
-  softShadow(g, cx, cy + r * 0.05, r, r * 0.98, 0.35);
-  circle(g, cx, cy, r - rim / 2);
-  woodStroke(g, rim, cx, cy - r, cx, cy + r);
-  circle(g, cx, cy, r - rim);
-  g.fillStyle = feltGradient(g, cx, cy, r, felt);
-  g.fill();
-  // Filete claro na borda de dentro e brilho na madeira.
-  g.lineWidth = 1;
-  g.strokeStyle = 'rgba(0,0,0,.35)';
-  g.stroke();
-  circle(g, cx, cy, r - rim * 0.25);
-  g.strokeStyle = 'rgba(255,255,255,.18)';
-  g.lineWidth = 0.8;
-  g.stroke();
+  circle(g, cx, cy + 2, r); g.fillStyle = 'rgba(60,40,120,.12)'; g.fill();
+  circle(g, cx, cy, r); g.fillStyle = felt[2]; g.fill();
+  circle(g, cx, cy, r - rim); g.fillStyle = felt[1]; g.fill();
   g.restore();
 }
 
 /** Mesa oval. */
 export function tableOval(g, cx, cy, rx, ry, felt) {
-  const rim = Math.min(rx, ry) * 0.11;
+  const rim = Math.min(rx, ry) * 0.09;
   g.save();
-  softShadow(g, cx, cy + ry * 0.06, rx, ry, 0.35);
-  g.beginPath(); g.ellipse(cx, cy, rx - rim / 2, ry - rim / 2, 0, 0, Math.PI * 2);
-  woodStroke(g, rim, cx, cy - ry, cx, cy + ry);
-  g.beginPath(); g.ellipse(cx, cy, rx - rim, ry - rim, 0, 0, Math.PI * 2);
-  g.fillStyle = feltGradient(g, cx, cy, Math.max(rx, ry), felt);
-  g.fill();
-  g.lineWidth = 1;
-  g.strokeStyle = 'rgba(0,0,0,.35)';
-  g.stroke();
+  g.beginPath(); g.ellipse(cx, cy + 2, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(60,40,120,.12)'; g.fill();
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = felt[2]; g.fill();
+  g.beginPath(); g.ellipse(cx, cy, rx - rim, ry - rim, 0, 0, Math.PI * 2); g.fillStyle = felt[1]; g.fill();
   g.restore();
 }
 
-/** Mesa retangular de cantos arredondados (moldura de madeira de `rim`). */
+/** Mesa retangular de cantos arredondados (borda de `rim`). */
 export function tableRect(g, x, y, w, h, felt, rim = 8, radius = 10) {
   g.save();
-  roundRect(g, x, y, w, h, radius);
-  const gr = g.createLinearGradient(x, y, x, y + h);
-  gr.addColorStop(0, WOOD[0]); gr.addColorStop(0.5, WOOD[1]); gr.addColorStop(1, WOOD[2]);
-  g.fillStyle = gr;
-  g.fill();
-  g.lineWidth = 1;
-  g.strokeStyle = WOOD[3];
-  g.stroke();
+  roundRect(g, x, y + 2, w, h, radius); g.fillStyle = 'rgba(60,40,120,.12)'; g.fill();
+  roundRect(g, x, y, w, h, radius); g.fillStyle = felt[2]; g.fill();
   roundRect(g, x + rim, y + rim, w - rim * 2, h - rim * 2, Math.max(2, radius - rim / 2));
-  g.fillStyle = feltGradient(g, x + w / 2, y + h / 2, Math.max(w, h) / 2, felt);
+  g.fillStyle = felt[1];
   g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.4)';
-  g.stroke();
   g.restore();
 }
 
@@ -557,10 +510,7 @@ export function pill(g, cx, cy, text, { size = 12, fill = PAL.danger, color = '#
   const h = size * 1.45;
   roundRect(g, cx - w / 2, cy - h / 2, w, h, h / 2);
   g.fillStyle = fill;
-  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4; g.shadowOffsetY = 1;
   g.fill();
-  g.shadowBlur = 0; g.shadowOffsetY = 0;
-  g.lineWidth = 1; g.strokeStyle = stroke; g.stroke();
   g.fillStyle = color;
   g.textAlign = 'center';
   g.textBaseline = 'middle';

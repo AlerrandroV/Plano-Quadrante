@@ -106,7 +106,8 @@ function naturalHeight(el) {
 /** Cor do fundo (mesma tela) acompanha quem está na vez. */
 export function setTurnColor(color) {
   const t = TEAM[color] || TEAM.azul;
-  document.documentElement.style.setProperty('--turn-bg', t.dark);
+  // Fundo da mesma tela: um tom bem claro da cor de quem está na vez.
+  document.documentElement.style.setProperty('--turn-bg', mix(t.base, '#ffffff', 0.82));
   document.documentElement.style.setProperty('--turn', t.base);
 }
 

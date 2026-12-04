@@ -9,12 +9,12 @@ export const CARD_H = 46;
 
 // Cores de cada naipe: claro, base, escuro.
 export const SUIT_RAMP = {
-  chama: ['#ff9a8a', '#e0403a', '#7a1c22'],
-  gota: ['#8cc8ff', '#3b74d9', '#1e3478'],
-  folha: ['#b4ef7a', '#3aa95a', '#185a3c'],
-  sol: ['#ffe27a', '#f29a26', '#8a4a12'],
+  chama: ['#ffa3b0', '#f2546b', '#d63a52'],
+  gota: ['#9ec3ff', '#4a8cff', '#2f6fe0'],
+  folha: ['#9be8bf', '#2ec47a', '#20a363'],
+  sol: ['#fff0a0', '#f2c81f', '#c99d00'],
 };
-const WILD = ['#4a4e6a', '#25283a', '#121320'];
+const WILD = ['#5a5470', '#3a3550', '#2d2840'];
 const KEYS = Object.keys(SUIT_RAMP);
 
 // ------------------------------------------------------------ naipes
@@ -75,14 +75,8 @@ export function drawSuit(g, x, y, suit, color = null, size = 9) {
     g.fillStyle = color;
     g.fill();
   } else {
-    const gr = g.createLinearGradient(0, 0, 0.6, 1);
-    gr.addColorStop(0, L); gr.addColorStop(0.55, B); gr.addColorStop(1, D);
-    g.fillStyle = gr;
+    g.fillStyle = B;
     g.fill();
-    g.lineWidth = 0.06;
-    g.strokeStyle = D;
-    g.lineJoin = 'round';
-    g.stroke();
   }
   // Detalhes de cada naipe.
   const detail = color ? 'rgba(0,0,0,.18)' : 'rgba(255,255,255,.55)';
@@ -159,12 +153,10 @@ function frame(g, [L, B, D]) {
   g.fillStyle = '#fbfbff';
   g.fill();
   g.lineWidth = 0.6;
-  g.strokeStyle = 'rgba(0,0,0,.35)';
+  g.strokeStyle = 'rgba(60,40,120,.25)';
   g.stroke();
   roundRect(g, 2.2, 2.2, CARD_W - 4.4, CARD_H - 4.4, 2.4);
-  const gr = g.createLinearGradient(0, 0, CARD_W * 0.6, CARD_H);
-  gr.addColorStop(0, L); gr.addColorStop(0.45, B); gr.addColorStop(1, D);
-  g.fillStyle = gr;
+  g.fillStyle = B;
   g.fill();
 }
 
@@ -229,11 +221,11 @@ function paintWild(g, plus4) {
 }
 
 function paintBack(g) {
-  frame(g, ['#7c5cd0', '#3d2a7a', '#1f1545']);
+  frame(g, ['#b9a7ff', '#7c5cff', '#5f40e8']);
   // Trama de linhas suaves.
   g.save();
   roundRect(g, 2.2, 2.2, CARD_W - 4.4, CARD_H - 4.4, 2.4); g.clip();
-  g.strokeStyle = 'rgba(255,255,255,.07)';
+  g.strokeStyle = 'rgba(255,255,255,.14)';
   g.lineWidth = 0.6;
   for (let i = -CARD_H; i < CARD_W + CARD_H; i += 4) {
     g.beginPath(); g.moveTo(i, 0); g.lineTo(i + CARD_H, CARD_H); g.stroke();
@@ -247,7 +239,7 @@ function paintBack(g) {
   g.save(); g.clip();
   KEYS.forEach((k, i) => { g.fillStyle = SUIT_RAMP[k][1]; g.fillRect(i % 2 ? 0 : -10, i < 2 ? -12 : 0, 10, 12); });
   g.restore();
-  g.lineWidth = 1.2; g.strokeStyle = GOLD[1]; g.stroke();
+  g.lineWidth = 1.2; g.strokeStyle = '#ffffff'; g.stroke();
   circle(g, 0, 0, 2); g.fillStyle = '#fff'; g.fill();
   g.restore();
 }
@@ -257,17 +249,11 @@ export function drawCard(ctx, x, y, id, { back = false, glow = null, dim = false
   const img = back ? cached('back', paintBack) : cached(`c${id}`, (g) => paintFace(g, id));
   ctx.save();
   if (glow) {
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 6;
     roundRect(ctx, x - 1.2, y - 1.2, CARD_W + 2.4, CARD_H + 2.4, 4.6);
     ctx.fillStyle = glow;
     ctx.fill();
-    ctx.shadowBlur = 0;
   }
   if (dim) ctx.globalAlpha = 0.5;
-  ctx.shadowColor = 'rgba(0,0,0,.3)';
-  ctx.shadowBlur = glow ? 0 : 3;
-  ctx.shadowOffsetY = 1;
   ctx.drawImage(img, x, y, CARD_W, CARD_H);
   ctx.restore();
 }

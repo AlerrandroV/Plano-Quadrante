@@ -437,19 +437,17 @@ function star(g, x, y) {
   }
   g.closePath();
   g.fillStyle = GOLD[1];
-  g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 2;
   g.fill();
-  g.shadowBlur = 0;
-  g.lineWidth = 0.6; g.strokeStyle = GOLD[4]; g.lineJoin = 'round'; g.stroke();
+  g.lineWidth = 0.8; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.stroke();
   g.restore();
 }
 
 function label(g, text, cx, y) {
   const num = text.replace(/[^0-9]/g, '');
-  drawText(g, num, cx - textWidth(num) / 2, y, PAL.white, 'rgba(0,0,0,.45)');
+  drawText(g, num, cx - textWidth(num) / 2, y, '#ffffff', 'rgba(0,0,0,.18)');
 }
 
 /** Fundo: mesa redonda de feltro verde com borda de madeira. */
 function background(scale) {
-  return layer('pife-table', SIZE, SIZE, scale, (g) => tableRound(g, SIZE / 2, SIZE / 2, 99, ['#2f7a5c', '#1d4a3a', '#10302a']));
+  return layer('pife-table', SIZE, SIZE, scale, (g) => tableRound(g, SIZE / 2, SIZE / 2, 99, ['#8fe3bd', '#3cc68a', '#2aa772']));
 }

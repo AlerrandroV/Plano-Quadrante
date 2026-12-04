@@ -465,18 +465,16 @@ class Board {
       const y0 = py(G.MAX);
       const x1 = px(G.MAX);
       const y1 = py(G.MIN);
-      const SILK = 'rgba(190,204,232,.75)';
+      const SILK = '#cdc5ef';
       const SAG = 10; // controle da curva (o meio do fio afunda ~5)
 
       // Noite: azul profundo com luar no centro.
-      const sky = g.createRadialGradient(BW / 2, BW / 2, 10, BW / 2, BW / 2, BW * 0.72);
-      sky.addColorStop(0, '#2c3456'); sky.addColorStop(1, '#141629');
-      g.fillStyle = sky;
+      g.fillStyle = '#f6f4ff';
       g.fillRect(0, 0, BW, BW);
-      const edgeColor = (side) => TEAM[{ top: 'azul', bottom: 'verde', left: 'vermelho', right: 'laranja' }[side]].light;
+      const edgeColor = (side) => TEAM[{ top: 'azul', bottom: 'verde', left: 'vermelho', right: 'laranja' }[side]].base;
       g.lineCap = 'round';
       // Fios de ancoragem: dos cantos da teia até os cantos da tela.
-      g.strokeStyle = 'rgba(120,135,175,.45)';
+      g.strokeStyle = '#e0daf7';
       g.lineWidth = 0.8;
       for (const [cx, cy, ex, ey] of [[x0, y0, 0, 0], [x1, y0, BW, 0], [x0, y1, 0, BW], [x1, y1, BW, BW]]) {
         g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo((cx + ex) / 2 + 6, (cy + ey) / 2 + 6, ex, ey); g.stroke();
@@ -493,7 +491,7 @@ class Board {
           thread(ax, ay, bx, ay, (ax + bx) / 2, ay + toward * SAG);
         }
         g.strokeStyle = edge || SILK;
-        g.lineWidth = edge ? 1.6 : 0.9;
+        g.lineWidth = edge ? 1.8 : 1;
         g.stroke();
       }
       // Fios verticais: curvam para o eixo Y0 (x = 0).
@@ -507,16 +505,13 @@ class Board {
           thread(ax, ay, ax, by, ax + toward * SAG, (ay + by) / 2);
         }
         g.strokeStyle = edge || SILK;
-        g.lineWidth = edge ? 1.6 : 0.9;
+        g.lineWidth = edge ? 1.8 : 1;
         g.stroke();
       }
       // Eixos X0 e Y0: fios retos, mais grossos e brilhantes.
-      g.strokeStyle = '#e8eefc';
-      g.lineWidth = 1.8;
-      g.shadowColor = 'rgba(200,220,255,.6)';
-      g.shadowBlur = 4;
+      g.strokeStyle = '#9b86ff';
+      g.lineWidth = 2;
       g.beginPath(); g.moveTo(px(0), y0); g.lineTo(px(0), y1); g.moveTo(x0, py(0)); g.lineTo(x1, py(0)); g.stroke();
-      g.shadowBlur = 0;
       // Gotinhas de orvalho (sempre nos mesmos lugares).
       let seed = 7;
       const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
@@ -525,10 +520,8 @@ class Board {
         const gy = G.MIN + 1 + Math.floor(rnd() * 7);
         const x = px(gx) + 8 + rnd() * 16;
         const y = py(gy) + (gy > 0 ? 3 : -3);
-        const dew = g.createRadialGradient(x - 0.4, y - 0.4, 0.1, x, y, 1.6);
-        dew.addColorStop(0, '#ffffff'); dew.addColorStop(1, 'rgba(160,240,255,.25)');
-        g.fillStyle = dew;
-        circle(g, x, y, 1.4); g.fill();
+        g.fillStyle = '#bfeff0';
+        circle(g, x, y, 1.3); g.fill();
       }
       // Nós de seda em cada ponto; o centro é o "miolo" dourado da teia.
       for (let x = G.MIN; x <= G.MAX; x++) {
@@ -536,22 +529,22 @@ class Board {
           const cx = px(x);
           const cy = py(y);
           if (x === 0 && y === 0) {
-            g.fillStyle = litGradient(g, cx, cy, 5, [GOLD[0], GOLD[2], GOLD[3]]);
-            g.shadowColor = 'rgba(255,205,117,.8)'; g.shadowBlur = 8;
+            g.fillStyle = GOLD[2];
             circle(g, cx, cy, 4.6); g.fill();
-            g.shadowBlur = 0;
+            g.lineWidth = 1.2; g.strokeStyle = '#ffffff'; g.stroke();
             continue;
           }
-          g.fillStyle = litGradient(g, cx, cy, 2.6, ['#ffffff', '#c9d3ea', '#7f8bab']);
-          circle(g, cx, cy, 2.2); g.fill();
+          g.fillStyle = '#ffffff';
+          circle(g, cx, cy, 2.3); g.fill();
+          g.lineWidth = 1; g.strokeStyle = '#b3a6ee'; g.stroke();
         }
       }
       // Números das coordenadas nas margens (embaixo: x; à esquerda: y).
       for (let v = G.MIN; v <= G.MAX; v++) {
         const label = String(v);
         const w = textWidth(label);
-        drawText(g, label, px(v) - w / 2, py(G.MIN) + 10, v === 0 ? PAL.gold : PAL.fog);
-        drawText(g, label, x0 - 10 - w, py(v) - 3.5, v === 0 ? PAL.gold : PAL.fog);
+        drawText(g, label, px(v) - w / 2, py(G.MIN) + 10, v === 0 ? GOLD[3] : PAL.fog);
+        drawText(g, label, x0 - 10 - w, py(v) - 3.5, v === 0 ? GOLD[3] : PAL.fog);
       }
     });
   }
@@ -599,7 +592,7 @@ class Board {
     // Fio de seda que a aranha solta no salto (só ao mover, não ao chegar da reserva).
     if (anim.kind === 'move') {
       g.save();
-      g.strokeStyle = 'rgba(223,230,245,0.75)';
+      g.strokeStyle = '#b3a6ee';
       g.lineWidth = 0.8;
       g.beginPath(); g.moveTo(fx, fy); g.lineTo(x, y - lift); g.stroke();
       g.restore();
@@ -637,9 +630,7 @@ class Board {
       g.save();
       g.beginPath(); g.moveTo(cx - 5, top); g.lineTo(cx + 5, top); g.lineTo(cx, top + 6); g.closePath();
       g.fillStyle = PAL.cyan;
-      g.shadowColor = 'rgba(115,239,247,.8)'; g.shadowBlur = 5;
       g.fill();
-      g.shadowBlur = 0;
       g.lineWidth = 0.8; g.strokeStyle = PAL.ink; g.lineJoin = 'round'; g.stroke();
       g.restore();
       return;
@@ -649,8 +640,6 @@ class Board {
     g.save();
     g.lineWidth = 2;
     g.strokeStyle = color;
-    g.shadowColor = color;
-    g.shadowBlur = 6 * pulse;
     g.globalAlpha = 0.6 + 0.4 * pulse;
     circle(g, cx, cy, 12.5); g.stroke();
     if (m.kind === 'target' && !G.pieceAt(this.state, m.x, m.y)) {

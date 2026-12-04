@@ -257,7 +257,7 @@ class Board {
     const w = textWidth(label, 2) + 16;
     const px = Math.round(SIZE / 2 - w / 2);
     chips(g, px, 46, Math.min(7, 3 + Math.floor(total / 300)));
-    drawText(g, label, px + 16, 44, PAL.gold, PAL.ink, 2);
+    drawText(g, label, px + 16, 44, '#ffffff', 'rgba(0,0,0,.18)', 2);
 
     // Mesa: 5 lugares; cartas novas escorregam.
     const best = s.phase === 'showdown' && s.results?.pots?.[0] && s.results.hands?.[s.results.pots[0].winners[0]]?.best;
@@ -274,18 +274,18 @@ class Board {
     // Blinds embaixo: ficha pequena e grande.
     const [small, big] = R.BLINDS[Math.min(s.level, R.BLINDS.length - 1)];
     const txt = `${small}-${big}`;
-    drawText(g, txt, Math.round(SIZE / 2 - textWidth(txt) / 2), ROW_Y + CH + 14, PAL.fog, PAL.ink);
+    drawText(g, txt, Math.round(SIZE / 2 - textWidth(txt) / 2), ROW_Y + CH + 14, 'rgba(255,255,255,.85)', null);
   }
 }
 
 /** Pilha de fichas. */
 function chips(g, x, y, n) {
-  const cols = [['#d8344f', '#ff8293'], ['#3b6fd9', '#73b7ff'], ['#f2b84b', '#fff3a0'], ['#38b764', '#a7f070'], ['#e4e8ee', '#ffffff'], ['#7e4fd6', '#c79bff']];
+  const cols = [['#f2546b', '#ffa3b0'], ['#4a8cff', '#9ec3ff'], ['#9b7bff', '#cbbcff'], ['#ffffff', '#d6d1e6'], ['#22c3c3', '#9ff0ea'], ['#ff6fa5', '#ffb8d2']];
   for (let i = 0; i < n; i++) {
     const [b, l] = cols[i % cols.length];
     const yy = y + 9 - i * 2.2;
     g.beginPath(); g.ellipse(x + 6, yy + 1.2, 6, 2.4, 0, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fill();
+    g.fillStyle = 'rgba(60,40,120,.25)'; g.fill();
     g.beginPath(); g.ellipse(x + 6, yy, 6, 2.4, 0, 0, Math.PI * 2);
     g.fillStyle = b; g.fill();
     g.lineWidth = 0.5; g.strokeStyle = l; g.stroke();
@@ -297,5 +297,5 @@ function chips(g, x, y, n) {
 
 /** Fundo: mesa oval de feltro com borda de madeira. */
 function background(scale) {
-  return layer('poker-table', SIZE, SIZE, scale, (g) => tableOval(g, SIZE / 2, SIZE / 2, 97, 82, ['#2f8a64', '#1f5a44', '#123a2c']));
+  return layer('poker-table', SIZE, SIZE, scale, (g) => tableOval(g, SIZE / 2, SIZE / 2, 97, 82, ['#8fe3bd', '#36b97f', '#279c69']));
 }
