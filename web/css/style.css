@@ -926,3 +926,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 @media (orientation: landscape) and (max-height: 520px) {
   .setup-card .game-options .seg .px-btn, .setup-card .seg.many .px-btn { padding-top: 3px; padding-bottom: 3px; }
 }
+/* Opções com muitas escolhas (ex.: regras das damas): quebram em 2 linhas. */
+.game-option .seg.wrap { flex-wrap: wrap; }
+.game-option .seg.wrap .seg-label { flex: 0 0 100%; margin-bottom: 2px; }
+.game-option .seg.wrap .px-btn { flex: 1 1 28%; }

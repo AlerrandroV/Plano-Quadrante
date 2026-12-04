@@ -9,9 +9,22 @@ import * as D from './rules.js';
 import { ask } from '../../ui/modal.js';
 import { sfx } from '../../ui/sound.js';
 
-const CELL = 36; // 2x: pedra de 28 px com 4 px de casa escura em volta
-const M = 14; // tabuleiro de 316 px: 100% num celular comum
-const BW = D.N * CELL + 2 * M;
+const M = 14; // tabuleiro de 316 unidades
+const BW = 8 * 36 + 2 * M;
+// Casas: 8x8 (36 unidades) ou 10x10 (internacional, 28,8): o tabuleiro tem
+// sempre o mesmo tamanho; casas e pedras se ajustam.
+let NN = 8;
+let CELL = 36;
+function setSize(n) { NN = n; CELL = (BW - 2 * M) / n; }
+/** Pedra na casa com o canto em (x, y): escalada ao tamanho da casa. */
+function discAt(g, x, y, color, opts) {
+  const k = CELL / 36;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  drawDisc(g, 4, 4, color, opts);
+  g.restore();
+}
 const LIGHT = '#e8e8ee';
 const DARK = '#25262f';
 const SEG_MS = 190;
@@ -20,20 +33,25 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 const ui = { board: null, sel: null, key: '', last: null };
 
 export const RULES = {
-  title: 'Damas (regras brasileiras)',
+  title: 'Damas',
   items: [
-    'Tabuleiro 8x8; joga-se só nas casas escuras. As brancas começam.',
+    'BRASILEIRA (padrão): tabuleiro 8x8; joga-se só nas casas escuras. As brancas começam.',
     'A pedra anda uma casa na diagonal, para frente. Para capturar, salta por cima da peça adversária, para frente ou para trás.',
     'Captura é obrigatória. Se houver mais de um jeito, é obrigatório o que captura MAIS peças (lei da maioria).',
     'Numa captura em sequência, toque em cada casa onde a peça vai pousando.',
     'A pedra que TERMINA o lance na última fileira vira dama. A dama anda e captura em qualquer distância na diagonal.',
     'Perde quem fica sem peças ou sem lances. 20 lances seguidos de cada lado só com damas, sem captura, é empate.',
+    'INTERNACIONAL: igual, mas num tabuleiro 10x10 com 20 pedras de cada lado.',
+    'AMERICANA (checkers): pedra só captura para frente; dama anda e captura só uma casa; captura livre (sem lei da maioria).',
+    'RUSSA: captura livre (sem lei da maioria); a pedra que chega à última fileira no meio de uma captura vira dama na hora e continua capturando.',
+    'ESPANHOLA/PORTUGUESA: pedra só captura para frente; dama voadora; lei da maioria.',
   ],
 };
 
 // ================================================================ render
 export function render(root, state, ctx) {
   ui.last = { root, state, ctx };
+  setSize(D.size(state));
   if (DEBUG) window.__pq = { state, ctx, cellCenter };
   const key = `${state.moveSeq}:${state.turn}:${state.phase}`;
   if (key !== ui.key) { ui.key = key; ui.sel = null; }
@@ -175,7 +193,7 @@ function damasPanel(state, i, { controls = null, flipped = false, me = false, ba
     stats: [
       { icon: 'pedra', label: 'Pedras', value: mine.men },
       { icon: 'dama', label: 'Damas', value: mine.kings },
-      { icon: 'cativeiro', label: 'Peças capturadas', value: 12 - theirs.total },
+      { icon: 'cativeiro', label: 'Peças capturadas', value: (D.rulesOf(state).rows * D.size(state)) / 2 - theirs.total },
     ],
   });
 }
@@ -241,10 +259,10 @@ function cellCenter(i, flip) {
   return [x + CELL / 2, y + CELL / 2];
 }
 function cellXY(i, flip) {
-  const r = D.rowOf(i);
-  const c = D.colOf(i);
-  const dr = flip ? r : D.N - 1 - r;
-  const dc = flip ? D.N - 1 - c : c;
+  const r = D.rowOf(i, NN);
+  const c = D.colOf(i, NN);
+  const dr = flip ? r : NN - 1 - r;
+  const dc = flip ? NN - 1 - c : c;
   return { x: M + dc * CELL, y: M + dr * CELL };
 }
 
@@ -287,10 +305,10 @@ class Board {
     const y = ((e.clientY - r.top) / r.height) * BW;
     let dc = Math.floor((x - M) / CELL);
     let dr = Math.floor((y - M) / CELL);
-    if (dc < 0 || dc >= D.N || dr < 0 || dr >= D.N) return;
-    const row = this.flip ? dr : D.N - 1 - dr;
-    const col = this.flip ? D.N - 1 - dc : dc;
-    this.onTap(D.sq(row, col));
+    if (dc < 0 || dc >= NN || dr < 0 || dr >= NN) return;
+    const row = this.flip ? dr : NN - 1 - dr;
+    const col = this.flip ? NN - 1 - dc : dc;
+    this.onTap(D.sq(row, col, NN));
   }
 
   loop() {
@@ -307,13 +325,13 @@ class Board {
 
   /** Tabuleiro (casas e moldura) desenhado uma vez para cada orientação e escala. */
   background() {
-    return layer(`damas-${this.flip ? 'f' : 'n'}`, BW, BW, this.canvas._scale, (g) => {
-      const span = D.N * CELL;
+    return layer(`damas-${NN}-${this.flip ? 'f' : 'n'}`, BW, BW, this.canvas._scale, (g) => {
+      const span = NN * CELL;
       // Moldura de madeira escura com cantos arredondados.
       tableRect(g, M - 9, M - 9, span + 18, span + 18, ['#cbbcff', '#9b86ff', '#9b86ff'], 9, 8);
-      for (let i = 0; i < D.N * D.N; i++) {
+      for (let i = 0; i < NN * NN; i++) {
         const { x, y } = cellXY(i, this.flip);
-        const dark = D.isDark(i);
+        const dark = D.isDark(i, NN);
         g.fillStyle = dark ? '#c9bdfc' : '#ffffff';
         g.fillRect(x, y, CELL, CELL);
       }
@@ -348,11 +366,11 @@ class Board {
     }
 
     const dest = anim ? anim.path[anim.path.length - 1] : null;
-    for (let i = 0; i < D.N * D.N; i++) {
+    for (let i = 0; i < NN * NN; i++) {
       const p = s.board[i];
       if (!p || (anim && i === dest && k < 1)) continue;
       const { x, y } = cellXY(i, this.flip);
-      drawDisc(g, x + 4, y + 4, team(p.s), { king: p.k });
+      discAt(g, x, y, team(p.s), { king: p.k });
     }
 
     if (anim && k < 1) {
@@ -361,7 +379,7 @@ class Board {
       anim.captures.forEach((c, n) => {
         if (k * steps < n + 0.6) {
           const { x, y } = cellXY(c, this.flip);
-          drawDisc(g, x + 4, y + 4, victim, { ghost: k * steps > n });
+          discAt(g, x, y, victim, { ghost: k * steps > n });
         }
       });
       // Peça saltando de casa em casa (sombra encolhe enquanto ela sobe).
@@ -373,7 +391,7 @@ class Board {
       const y = a.y + (b.y - a.y) * f;
       const lift = Math.sin(Math.PI * f) * 12;
       softShadow(g, x + 18, y + 22, 12 - lift / 3, 9 - lift / 4, 0.35);
-      drawDisc(g, x + 4, y + 4 - lift, team(anim.side), { king: anim.king });
+      discAt(g, x, y - lift, team(anim.side), { king: anim.king });
     }
 
     if (!anim) for (const m of this.marks) this.mark(m, t);

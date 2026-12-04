@@ -144,7 +144,7 @@ export function optionsPicker(game, value = {}, onChange = null) {
     const cur = val(o);
     const choice = o.choices.find((c) => c.id === cur);
     const buttons = {};
-    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': o.label },
+    const seg = h('div', { class: 'seg' + (o.choices.length > 4 ? ' wrap' : ''), role: 'group', 'aria-label': o.label },
       h('span', { class: 'seg-label' }, o.label),
       o.choices.map((c) => (buttons[c.id] = h('button', {
         class: 'px-btn' + (c.id === cur ? ' primary' : ''), 'aria-pressed': String(c.id === cur),

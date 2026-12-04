@@ -21,13 +21,17 @@ export const LEVELS = {
 };
 
 const WIN = 100000;
-const N = D.N;
+// Tamanho e regras da partida em que o robô está pensando (uma por vez).
+let N = D.N;
+let VARIANT = 'brasileira';
 
 /** Decide o que o robô `botId` faz agora (ou null se não é com ele). */
 export function decide(state, botId, level = 'medio', opts = {}) {
   if (state.phase !== 'play') return null;
   const me = state.players.findIndex((p) => p.id === botId);
   if (me < 0) return null;
+  N = D.size(state);
+  VARIANT = state.variant || 'brasileira';
   const side = state.players[me].side;
   const cfg = { ...LEVELS[level] || LEVELS.medio, ...opts };
 
@@ -85,7 +89,7 @@ function search(board, side, rootMoves, cfg) {
 function negamax(board, turn, depth, alpha, beta, ctx, ply) {
   if ((++ctx.nodes & 1023) === 0 && Date.now() > ctx.deadline) ctx.aborted = true;
   if (ctx.aborted) return 0;
-  const moves = D.legalMoves({ board, turn });
+  const moves = D.legalMoves({ board, turn, n: N, variant: VARIANT });
   if (!moves.length) return -(WIN - ply); // sem lances = perdeu
   const forced = moves[0].captures.length > 0;
   // Fim da profundidade: avalia, a não ser que haja captura obrigatória
@@ -110,7 +114,7 @@ function order(moves, board, turn) {
   const key = (m) => {
     const p = board[m.from];
     const to = m.path[m.path.length - 1];
-    return m.captures.length * 10 + (!p.k && D.rowOf(to) === last ? 5 : 0);
+    return m.captures.length * 10 + (!p.k && D.rowOf(to, N) === last ? 5 : 0);
   };
   moves.sort((a, b) => key(b) - key(a));
 }
@@ -127,7 +131,7 @@ export function apply(board, m) {
   for (const c of m.captures) b[c] = null;
   const to = m.path[m.path.length - 1];
   const last = piece.s === 'w' ? N - 1 : 0;
-  b[to] = { s: piece.s, k: piece.k || D.rowOf(to) === last };
+  b[to] = { s: piece.s, k: piece.k || D.rowOf(to, N) === last || !!m.promoted };
   return b;
 }
 
@@ -141,8 +145,8 @@ export function evaluate(board, side) {
   for (let i = 0; i < N * N; i++) {
     const p = board[i];
     if (!p) continue;
-    const r = D.rowOf(i);
-    const c = D.colOf(i);
+    const r = D.rowOf(i, N);
+    const c = D.colOf(i, N);
     let v;
     if (p.k) {
       v = 320;
