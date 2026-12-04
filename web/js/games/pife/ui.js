@@ -86,7 +86,7 @@ export function render(root, state, ctx) {
   const lay = tableLayout({ shared: false, sideA, sideB, center: ui.board.canvas, log: logBar(state.log, RULES) });
   root.replaceChildren(lay);
   // A mão (caixas) é o principal: a mesa fica pequena.
-  fitTable(lay, ui.board.canvas, SIZE, ui.board, { mine: 330, mineW: 360 });
+  fitTable(lay, ui.board.canvas, SIZE, ui.board, { mineW: 360 });
   requestAnimationFrame(() => fitBoxes(lay));
   // Refaz as caixas quando o painel muda de tamanho (girar o celular etc.).
   ui.ro?.disconnect();
@@ -136,7 +136,7 @@ function panel(state, i, { controls = null, me = false, rested = false } = {}) {
   if (state.phase === 'over' && state.winner === i) tags.push({ text: 'BATEU', kind: 'win' });
   if (p.choque) tags.push({ text: 'CHOQUE', kind: 'alert' });
   const el = playerPanel({
-    color: p.color, name: p.name, me, controls, tags,
+    color: p.color, name: p.name, me, controls, tags, bare: me,
     stats: [{ icon: 'carta', label: 'Cartas na mão', value: p.handCount ?? p.hand.length }],
     turn: state.phase !== 'over' && state.turn === i,
   });
@@ -281,14 +281,21 @@ function fitBoxes(lay) {
   const textH = part('p');
   const btnH = part('.pq-buttons');
   const W0 = inner.clientWidth - 4;
-  const H0 = inner.clientHeight - 6;
+  // Área enxuta: em pé, as caixas medem pela largura (a mesa fica com o
+  // resto); deitado, pela altura da coluna.
+  const panel = boxes.closest('.pq-panel');
+  const bare = panel?.classList.contains('bare');
+  const head = panel?.querySelector('.pq-panel-head');
+  const H0 = !bare ? inner.clientHeight - 6
+    : lay.classList.contains('landscape') ? panel.clientHeight - (head?.offsetHeight || 0) - 14 : 1e4;
   const ratio = (CH + 4) / (CW + 4);
   const gap = 3;
   const pad = 10; // borda + preenchimento de cada caixa
   const sizeFor = (W, H) => {
     const wide = Math.min((W - pad - 8 * gap) / 9, (W - 3 * pad - 12 - 6 * gap) / 9, (H - 2 * pad - 8) / 2 / ratio);
     const tall = Math.min((W - pad - 2 * gap) / 3, (H - 4 * pad - 18 - 3 * gap) / 6 / ratio);
-    return tall > wide * 1.15 ? { w: tall, tall: true } : { w: wide, tall: false };
+    const canTall = !bare || lay.classList.contains('landscape'); // em pé, sempre em linha
+    return canTall && tall > wide * 1.15 ? { w: tall, tall: true } : { w: wide, tall: false };
   };
   const options = [
     { cls: '', ...sizeFor(W0, H0 - titleH - textH - btnH - 8) },

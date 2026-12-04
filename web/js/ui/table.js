@@ -67,7 +67,10 @@ export function fitTable(pq, canvas, native, holder, { cap = null, sides = 2, mi
         S = Math.min((H - logH) / aspect, W - wA - mineW - (hasA ? 2 : 1) * gap);
       } else {
         const hA = hasA ? sideA.offsetHeight : 0;
-        S = Math.min(W - 4, (H - logH - hA - mine - (hasA ? 2 : 1) * gap) / aspect);
+        // Área enxuta (bare): ocupa só a altura do que tem dentro.
+        const bare = pq.querySelector('.pq-side.b > .pq-panel.bare');
+        const hB = bare ? naturalHeight(bare) : mine;
+        S = Math.min(W - 4, (H - logH - hA - hB - (hasA ? 2 : 1) * gap) / aspect);
       }
     }
     // Jogos em que a mão importa mais que a mesa limitam o tamanho da mesa.
@@ -86,6 +89,18 @@ export function fitTable(pq, canvas, native, holder, { cap = null, sides = 2, mi
   holder.ro?.disconnect();
   holder.ro = new ResizeObserver(run);
   holder.ro.observe(pq);
+  // A área enxuta muda de altura quando a mão muda: a mesa acompanha.
+  const bare = pq.querySelector('.pq-side.b > .pq-panel.bare');
+  if (bare) holder.ro.observe(bare);
+}
+
+/** Altura que um painel ocupa com o próprio conteúdo (sem esticar). */
+function naturalHeight(el) {
+  const cs = getComputedStyle(el);
+  const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const gap = parseFloat(cs.rowGap) || 0;
+  const kids = [...el.children];
+  return Math.ceil(kids.reduce((t, k) => t + k.offsetHeight, 0) + gap * Math.max(0, kids.length - 1) + pad + 6);
 }
 
 /** Cor do fundo (mesma tela) acompanha quem está na vez. */
@@ -99,10 +114,12 @@ export function setTurnColor(color) {
  * Painel de um jogador.
  *   stats: [{ icon, label, value }]  tags: [{ text, kind }]
  */
-export function playerPanel({ color, name, turn = false, me = false, out = false, tags = [], stats = [], controls = null, flipped = false, icon = null }) {
+export function playerPanel({ color, name, turn = false, me = false, out = false, tags = [], stats = [], controls = null, flipped = false, icon = null, bare = false }) {
+  // bare: sem caixa — uma faixa fina com nome e números, e os controles
+  // (mão, botões) direto sobre o fundo. A mesa fica com o resto da tela.
   return h('section', {
     class: ['pq-panel', `team-${color}`, turn ? 'is-turn' : '', out ? 'is-out' : '',
-      controls ? 'has-controls' : '', flipped ? 'flipped' : ''].join(' '),
+      controls ? 'has-controls' : '', flipped ? 'flipped' : '', bare ? 'bare' : ''].join(' '),
   },
   h('header', { class: 'pq-panel-head' },
     h('span', { class: 'pq-who' },

@@ -109,7 +109,7 @@ function panel(state, i, { controls = null, me = false, rested = false } = {}) {
   const stats = [{ icon: 'fichas', label: 'Fichas', value: p.chips }];
   if (p.bet > 0) stats.push({ icon: 'aposta', label: 'Aposta nesta rodada', value: p.bet });
   const el = playerPanel({
-    color: p.color, name: p.name, me, controls, tags, stats, out: p.out || (p.folded && state.phase === 'bet'),
+    color: p.color, name: p.name, me, controls, tags, stats, bare: me, out: p.out || (p.folded && state.phase === 'bet'),
     turn: state.phase === 'bet' && state.turn === i,
   });
   if (!me) {

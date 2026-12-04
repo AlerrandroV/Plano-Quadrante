@@ -68,7 +68,7 @@ export function render(root, state, ctx) {
     sideB = [panelOf(white, { controls: cur === white ? controls : null })];
   } else if (meIdx >= 0) {
     sideA = [panelOf(1 - meIdx)];
-    sideB = [panelOf(meIdx, { controls, me: true })];
+    sideB = [panelOf(meIdx, { controls, me: true, bare: true })];
   } else {
     sideA = [panelOf(flip ? white : black)];
     sideB = [panelOf(flip ? black : white), spectatorPanel(controls)];
@@ -162,14 +162,14 @@ function onTap(state, ctx, legal, i) {
 }
 
 // ================================================================ painéis
-function damasPanel(state, i, { controls = null, flipped = false, me = false } = {}) {
+function damasPanel(state, i, { controls = null, flipped = false, me = false, bare = false } = {}) {
   const p = state.players[i];
   const mine = D.count(state, p.side);
   const theirs = D.count(state, p.side === 'w' ? 'b' : 'w');
   const tags = [{ text: p.side === 'w' ? 'BRANCAS' : 'PRETAS', kind: 'side' }];
   if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
   return playerPanel({
-    color: p.color, name: p.name, me, flipped, controls, tags,
+    color: p.color, name: p.name, me, flipped, controls, tags, bare,
     turn: state.phase === 'play' && state.turn === p.side,
     icon: discIcon(p.color),
     stats: [

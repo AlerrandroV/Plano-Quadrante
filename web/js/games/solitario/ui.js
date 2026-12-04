@@ -71,7 +71,7 @@ export function render(root, state, ctx) {
   const n = state.found.reduce((t, f) => t + f.length, 0);
   const controls = mine ? controlsPanel(state, ctx) : watchPanel(state);
   const panel = playerPanel({
-    color: p.color, name: p.name, me: mine, controls,
+    color: p.color, name: p.name, me: mine, controls, bare: true,
     turn: state.phase === 'play',
     tags: state.phase === 'over' && state.won ? [{ text: 'VENCEU', kind: 'win' }] : [],
     stats: [{ icon: 'trofeu', label: 'Cartas nas fundações', value: `${n}/52` }, { icon: 'board', label: 'Jogadas', value: state.moves }],
@@ -79,7 +79,7 @@ export function render(root, state, ctx) {
   const lay = tableLayout({ shared: false, sideA: [], sideB: [panel], center: ui.board.canvas, log: logBar([`${{ facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[state.opts.nivel]}: tira ${state.drawN} por vez.`], RULES) });
   lay.classList.add('one-side');
   root.replaceChildren(lay);
-  fitTable(lay, ui.board.canvas, SIZE, ui.board, { sides: 1, aspect: HGT / SIZE, mine: 120, mineW: 220 });
+  fitTable(lay, ui.board.canvas, SIZE, ui.board, { sides: 1, aspect: HGT / SIZE, mineW: 220 });
 }
 
 function rerender() {

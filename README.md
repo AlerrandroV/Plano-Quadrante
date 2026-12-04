@@ -404,6 +404,7 @@ em qualquer celular, sem serrilhado.
 - **Marcas de jogada:** anéis que pulsam suavemente, setinhas que flutuam, faíscas na captura.
 - **Texto:** fontes Fredoka (títulos e botões) e Nunito (textos), guardadas no app para funcionar sem internet.
 - **Interface:** botões, painéis e janelas com cantos arredondados, gradientes e sombras.
+- **Área do jogador enxuta:** em todos os jogos menos o Domínio da Teia, o seu "painel" é só uma faixa fina (nome, cor e números) com a mão e os botões direto sobre o fundo; a mesa fica com o resto da tela. No Domínio da Teia continua o painel com os dados e as cartas especiais. Na mesma tela (dois jogadores no mesmo aparelho), os dois lados mantêm os painéis.
 
 As mesas continuam desenhando em "unidades" fixas (o tabuleiro de damas tem
 316 unidades, a teia 300): só a escala muda conforme a tela. Fundos e

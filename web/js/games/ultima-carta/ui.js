@@ -131,8 +131,12 @@ function fitHand(lay) {
   // Altura do texto e dos botões (a mensagem estica para ocupar o resto).
   const msgH = msg ? [...msg.children].reduce((t, el) => t + el.offsetHeight + 4, 0) : 0;
   const room = inner ? inner.clientHeight - msgH - 12 : ch;
-  if (rows === 1 || rows * (ch + 2) <= room) return; // cabe quebrando linhas
-  const ov = Math.min(w * 0.7, (cards.length * (w + 2) - W) / (cards.length - 1) + 2);
+  const need = (cards.length * (w + 2) - W) / (cards.length - 1) + 2;
+  // Área enxuta: uma linha só, em leque (quebra só se o leque ficar fino demais).
+  if (lay.querySelector('.pq-panel.bare .uc-hand')) {
+    if (rows === 1 || need > w * 0.72) return;
+  } else if (rows === 1 || rows * (ch + 2) <= room) return; // cabe quebrando linhas
+  const ov = Math.min(w * 0.7, need);
   hand.style.setProperty('--ov', `${Math.ceil(ov)}px`);
   hand.classList.add('tight');
 }
@@ -176,7 +180,7 @@ function cardPanel(state, i, ctx, meIdx, { controls = null, me = false, rested =
   const stats = [{ icon: 'carta', label: 'Cartas na mão', value: count }];
   if (state.opts.vitoria === 'pontos') stats.push({ icon: 'trofeu', label: `Pontos (meta ${R.TARGET})`, value: p.score });
   const panel = playerPanel({
-    color: p.color, name: p.name, me, controls, tags, stats,
+    color: p.color, name: p.name, me, controls, tags, stats, bare: me,
     turn: !['round', 'over'].includes(state.phase) && state.turn === i,
   });
   if (rested && !controls && state.turn !== i) panel.classList.add('rested');

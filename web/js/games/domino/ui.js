@@ -174,7 +174,7 @@ function dominoPanel(state, i, { controls = null, me = false } = {}) {
   const stats = [{ icon: 'domino', label: 'Peças na mão', value: p.handCount ?? p.hand.length }];
   if (state.mode === 'pontos') stats.push({ icon: 'trofeu', label: `Pontos (meta ${state.target})`, value: p.score });
   return playerPanel({
-    color: p.color, name: p.name, me, controls, tags, stats,
+    color: p.color, name: p.name, me, controls, tags, stats, bare: me,
     turn: state.phase === 'play' && state.turn === i,
   });
 }

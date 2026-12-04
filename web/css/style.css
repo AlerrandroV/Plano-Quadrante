@@ -837,3 +837,41 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .setup-card { padding-top: 8px; padding-bottom: 8px; }
   main:has(.setup-card) { gap: 8px; padding-top: 6px; }
 }
+
+/* Área enxuta do jogador (sem caixa): faixa com nome e números, mão e
+   botões direto sobre o fundo. Usada em todos os jogos menos o Domínio
+   da Teia (lá o painel com os dados funciona melhor). */
+.pq-panel.bare {
+  background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 0 2px;
+  justify-content: flex-end; gap: 6px; overflow: visible;
+}
+.pq-panel.bare.is-turn { box-shadow: none; }
+.pq-panel.bare .pq-panel-head {
+  flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap;
+  padding: 4px 12px; border-radius: 999px; min-height: 34px;
+  background: linear-gradient(90deg, var(--bg, var(--slate)), var(--bg-d, var(--ink)));
+  box-shadow: var(--shadow-sm);
+}
+.pq-panel.bare.is-turn .pq-panel-head { box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(255,205,117,.45); }
+.pq-panel.bare .pq-stats { flex-wrap: nowrap; }
+.pq-panel.bare .pq-stat { font-size: 15px; }
+.pq-panel.bare .pq-icon { width: 17px; height: 17px; }
+.pq-panel.bare .pq-pawn-icon { width: 22px; height: 22px; }
+.pq-panel.bare .pq-tag.me { display: none; }
+.pq-panel.bare .pq-controls {
+  flex: none; container-type: inline-size; background: none; box-shadow: none; padding: 0; overflow: visible; border-radius: 0;
+}
+.pq-panel.bare .pq-ctl-inner { height: auto; flex-direction: column; gap: 6px; }
+.pq-panel.bare .pq-message { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; text-align: center; }
+.pq-panel.bare .pq-title { font-size: 15px; }
+.pq-panel.bare .pq-message p { font-size: 14px; color: var(--fog); }
+.pq-panel.bare .pq-buttons { justify-content: center; width: 100%; }
+.pq-panel.bare .pq-buttons .px-btn { padding: 8px 12px; margin: 2px 3px; }
+/* Tela pessoal deitada: adversários só com a altura do conteúdo. */
+.pq.personal.landscape .pq-side.a { justify-content: center; }
+.pq.personal.landscape .pq-side.a .pq-panel { flex: 0 0 auto; }
+.pq.personal.landscape .pq-side.b:has(.bare) { justify-content: center; }
+.pq.personal.landscape .pq-side.b > .pq-panel.bare { flex: 0 0 auto; }
+.pq-panel.bare .pq-panel-head { flex-wrap: wrap; row-gap: 2px; }
+.pq-panel.bare .pq-who { flex: 1 1 auto; }
+.pq-panel.bare .pq-name { min-width: 3em; }
