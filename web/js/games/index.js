@@ -31,7 +31,7 @@ import * as pokerUi from './poker/ui.js';
 import * as solRules from './solitario/rules.js';
 import * as solUi from './solitario/ui.js';
 import { drawCard52, codeOf, JOKER } from '../ui/cards52.js';
-import { PAL, TEAM, drawSpider, drawDie, drawDisc, drawTile } from '../ui/pixel.js';
+import { PAL, TEAM, drawSpider, drawDie, drawDisc, drawTile } from '../ui/gfx.js';
 
 export const ART_W = 128; // 2x
 export const ART_H = 80;
@@ -158,25 +158,42 @@ export function capacityText(game) {
 
 // ------------------------------------------------------- ilustrações
 // 128x80, desenhadas com as mesmas peças dos jogos.
+/** Fundo de feltro (gradiente) para as ilustrações. */
+function feltArt(g, light, base, dark) {
+  const gr = g.createRadialGradient(ART_W / 2, ART_H * 0.35, 4, ART_W / 2, ART_H / 2, ART_W * 0.7);
+  gr.addColorStop(0, light); gr.addColorStop(0.6, base); gr.addColorStop(1, dark);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, ART_W, ART_H);
+}
+
 function artTeia(g) {
-  g.fillStyle = PAL.ink; g.fillRect(0, 0, ART_W, ART_H);
+  const sky = g.createRadialGradient(40, 40, 4, 40, 40, 90);
+  sky.addColorStop(0, '#2c3456'); sky.addColorStop(1, '#141629');
+  g.fillStyle = sky; g.fillRect(0, 0, ART_W, ART_H);
   // Teia: fios curvos para os eixos, eixos retos, miolo dourado.
   const cx = 40; const cy = 40; const st = 9;
-  const dot = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  const thread = (ax, ay, bx, by, kx, ky, c) => {
-    for (let i = 0; i <= 24; i++) {
-      const t = i / 24;
-      dot((1 - t) ** 2 * ax + 2 * (1 - t) * t * kx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * ky + t * t * by, c);
-    }
-  };
+  g.lineWidth = 0.6;
+  g.lineCap = 'round';
   for (let j = -4; j <= 4; j++) {
+    if (j === 0) continue;
+    const edgeH = j === 4 ? TEAM.azul.light : j === -4 ? TEAM.verde.light : 'rgba(190,204,232,.7)';
+    const edgeV = j === 4 ? TEAM.laranja.light : j === -4 ? TEAM.vermelho.light : 'rgba(190,204,232,.7)';
+    g.beginPath();
     for (let i = -4; i < 4; i++) {
-      if (j !== 0) { const y = cy - j * st; const tw = j > 0 ? 3 : -3; thread(cx + i * st, y, cx + (i + 1) * st, y, cx + (i + 0.5) * st, y + tw, j === 4 ? TEAM.azul.light : j === -4 ? TEAM.verde.light : '#9aa6c4'); }
-      if (j !== 0) { const x = cx + j * st; const tw = j > 0 ? -3 : 3; thread(x, cy - i * st, x, cy - (i + 1) * st, x + tw, cy - (i + 0.5) * st, j === 4 ? TEAM.laranja.light : j === -4 ? TEAM.vermelho.light : '#9aa6c4'); }
+      const y = cy - j * st; const tw = j > 0 ? 3 : -3;
+      g.moveTo(cx + i * st, y); g.quadraticCurveTo(cx + (i + 0.5) * st, y + tw, cx + (i + 1) * st, y);
     }
+    g.strokeStyle = edgeH; g.stroke();
+    g.beginPath();
+    for (let i = -4; i < 4; i++) {
+      const x = cx + j * st; const tw = j > 0 ? -3 : 3;
+      g.moveTo(x, cy - i * st); g.quadraticCurveTo(x + tw, cy - (i + 0.5) * st, x, cy - (i + 1) * st);
+    }
+    g.strokeStyle = edgeV; g.stroke();
   }
-  g.fillStyle = '#dfe6f5'; g.fillRect(cx, cy - 36, 1, 72); g.fillRect(cx - 36, cy, 72, 1);
-  g.fillStyle = PAL.gold; g.fillRect(cx - 2, cy - 2, 5, 5);
+  g.strokeStyle = '#e8eefc'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(cx, cy - 36); g.lineTo(cx, cy + 36); g.moveTo(cx - 36, cy); g.lineTo(cx + 36, cy); g.stroke();
+  g.fillStyle = PAL.gold; g.beginPath(); g.arc(cx, cy, 2.6, 0, Math.PI * 2); g.fill();
   drawSpider(g, cx - 2 * st - 12, cy - 2 * st - 11, 'azul');
   drawSpider(g, cx + st - 12, cy + st - 11, 'laranja', { level: 2 });
   drawSpider(g, cx + 3 * st - 12, cy - 3 * st - 11, 'verde');
@@ -185,16 +202,17 @@ function artTeia(g) {
 }
 
 function artDamas(g) {
-  // Recorte do tabuleiro com pedras de verdade (casas de 32 px).
+  // Recorte do tabuleiro com pedras de verdade (casas de 32).
   const cell = 32;
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 4; c++) {
       const dark = (r + c) % 2 === 1;
       const x = c * cell;
       const y = r * cell - 8;
-      g.fillStyle = dark ? '#25262f' : '#e8e8ee';
+      const gr = g.createLinearGradient(x, y, x + cell, y + cell);
+      if (dark) { gr.addColorStop(0, '#3b3d4c'); gr.addColorStop(1, '#262733'); } else { gr.addColorStop(0, '#f7f5ee'); gr.addColorStop(1, '#dedad0'); }
+      g.fillStyle = gr;
       g.fillRect(x, y, cell, cell);
-      g.fillStyle = dark ? '#33343f' : '#f6f6fa'; g.fillRect(x, y, cell, 1);
       if (!dark) continue;
       if (r === 0) drawDisc(g, x + 2, y + 2, 'preto');
       else if (r === 1 && c === 2) drawDisc(g, x + 2, y + 2, 'branco', { king: true });
@@ -205,9 +223,7 @@ function artDamas(g) {
 }
 
 function artDomino(g) {
-  g.fillStyle = '#1d4a3a'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#163a2d';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
+  feltArt(g, '#2f7a5c', '#1d4a3a', '#10302a');
   // Uma fila de peças e duas peças "na mão", viradas.
   drawTile(g, 2, 26, false, 6, 6);
   drawTile(g, 50, 26, false, 6, 3);
@@ -217,9 +233,7 @@ function artDomino(g) {
 }
 
 function artCartas(g) {
-  g.fillStyle = '#2a2350'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#221c42';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
+  feltArt(g, '#4b3f8f', '#2f275c', '#1b1638');
   // Leque de cartas: monte virado, um número, um Pula e um Coringa +4.
   const C = ucRules.CARDS;
   const find = (c, k, v) => C.findIndex((x) => x.c === c && x.k === k && (v == null || x.v === v));
@@ -232,42 +246,38 @@ function artCartas(g) {
 }
 
 function artPife(g) {
-  g.fillStyle = '#1d4a3a'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#163a2d';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
-  // Uma sequência (7-8-9 de copas) e uma trinca com melé.
+  feltArt(g, '#2f7a5c', '#1d4a3a', '#10302a');
+  // Uma sequência (7-8-9 de copas) e uma trinca de Reis.
   [[2, 7], [2, 8], [2, 9]].forEach(([s, r], i) => drawCard52(g, 4 + i * 18, 6 + i * 3, codeOf(s, r)));
   drawCard52(g, 70, 26, codeOf(3, 13));
   drawCard52(g, 82, 22, codeOf(0, 13));
-  drawCard52(g, 94, 18, JOKER);
+  drawCard52(g, 94, 18, codeOf(1, 13));
 }
 
 function artPoker(g) {
-  g.fillStyle = '#1f5a44'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#194a38';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
+  feltArt(g, '#2f8a64', '#1f5a44', '#123a2c');
   // Par de Ases na mão e pilhas de fichas.
   drawCard52(g, 10, 18, codeOf(3, 1));
   drawCard52(g, 30, 24, codeOf(2, 1));
   const stack = (x, n, b, l) => {
     for (let i = 0; i < n; i++) {
-      const y = 66 - i * 3;
-      g.fillStyle = '#1a1c2c'; g.fillRect(x, y - 1, 18, 6);
-      g.fillStyle = b; g.fillRect(x + 1, y, 16, 4);
-      g.fillStyle = l; g.fillRect(x + 1, y, 16, 1);
-      g.fillStyle = '#f4f4f4'; g.fillRect(x + 4, y + 2, 3, 1); g.fillRect(x + 11, y + 2, 3, 1);
+      const y = 66 - i * 3.2;
+      g.beginPath(); g.ellipse(x + 9, y + 1.6, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill();
+      g.beginPath(); g.ellipse(x + 9, y, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = b; g.fill();
+      g.lineWidth = 0.6; g.strokeStyle = l; g.stroke();
+      g.setLineDash([1.6, 2]); g.strokeStyle = '#fff';
+      g.beginPath(); g.ellipse(x + 9, y, 6.2, 2.2, 0, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
     }
   };
-  stack(74, 9, '#d8344f', '#ff8293');
+  stack(72, 9, '#d8344f', '#ff8293');
   stack(96, 6, '#3b6fd9', '#73b7ff');
-  stack(85, 3, '#f2b84b', '#fff3a0');
+  stack(84, 3, '#f2b84b', '#fff3a0');
 }
 
 function artSolitario(g) {
-  g.fillStyle = '#1d4a3a'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#163a2d';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
-  // Três colunas em cascata e uma fundação com o Ás.
+  feltArt(g, '#2f7a5c', '#1d4a3a', '#10302a');
+  // Três colunas em cascata e as fundações com os Ases.
   const col = (x, cards) => cards.forEach((c, k) => drawCard52(g, x, 4 + k * 9, c, { back: c < 0 }));
   col(2, [-1, codeOf(3, 9), codeOf(2, 8)]);
   col(32, [-1, -1, codeOf(0, 12)]);

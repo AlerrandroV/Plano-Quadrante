@@ -1,14 +1,14 @@
 // Peças da PLATAFORMA (iguais em todas as telas): catálogo de jogos,
 // seletor de cor das peças e placar da sala.
 import { h } from './dom.js';
-import { hiCanvas, pixelCanvas, drawPawn, PAWN_W, PAWN_H } from './pixel.js';
+import { makeCanvas, drawPawn, PAWN_W, PAWN_H } from './gfx.js';
 import { COLOR_ORDER, COLOR_LABEL } from './colors.js';
 import { GAMES, ART_W, ART_H, capacityText } from '../games/index.js';
 import { statIcon } from './table.js';
 import { showModal } from './modal.js';
 
 export function gameArt(game, cls = 'game-art') {
-  const c = hiCanvas(ART_W, ART_H, cls);
+  const c = makeCanvas(ART_W, ART_H, cls);
   game.art(c.getContext('2d'));
   return c;
 }
@@ -39,7 +39,7 @@ export function colorPicker({ value, taken = [], onPick, label = 'Cor das peças
   return h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': label },
     COLOR_ORDER.map((c) => {
       const busy = taken.includes(c) && c !== value;
-      const icon = pixelCanvas(PAWN_W, PAWN_H, 'swatch-pawn');
+      const icon = makeCanvas(PAWN_W, PAWN_H, 'swatch-pawn');
       drawPawn(icon.getContext('2d'), 0, 0, c, { ghost: busy });
       return h('button', {
         class: `swatch team-${c}` + (c === value ? ' on' : ''),
@@ -66,7 +66,7 @@ export function colorButton({ value, taken = [], onPick, label = 'Cor das peças
 }
 
 export function pawnBadge(color) {
-  const c = pixelCanvas(PAWN_W, PAWN_H, 'pq-pawn-icon');
+  const c = makeCanvas(PAWN_W, PAWN_H, 'pq-pawn-icon');
   drawPawn(c.getContext('2d'), 0, 0, color);
   return c;
 }
@@ -170,7 +170,7 @@ function openFlags(o, value, onDone) {
     class: 'px-btn flag' + (on.has(c.id) ? ' primary' : ''), type: 'button', 'aria-pressed': String(on.has(c.id)),
     disabled: !onDone,
     onclick: () => { if (on.has(c.id)) on.delete(c.id); else on.add(c.id); draw(); },
-  }, h('span', { class: 'flag-box' }, on.has(c.id) ? 'X' : ''), h('span', { class: 'flag-text' }, h('b', {}, c.label), c.hint ? h('small', {}, c.hint) : null))));
+  }, h('span', { class: 'flag-box' }, on.has(c.id) ? '✓' : ''), h('span', { class: 'flag-text' }, h('b', {}, c.label), c.hint ? h('small', {}, c.hint) : null))));
   draw();
   showModal({
     title: o.label,

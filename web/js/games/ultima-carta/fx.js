@@ -9,9 +9,9 @@
 // As regras já entregam o estado final; aqui só se mostra o caminho. Enquanto
 // as cartas voam, o contador da mão (e as cartas novas na SUA mão) só
 // aparecem quando cada carta chega.
-import { PAL, pixelCanvas, drawText, textWidth } from '../../ui/pixel.js';
+import { PAL, makeCanvas, circle, outlinedText } from '../../ui/gfx.js';
 import { sfx } from '../../ui/sound.js';
-import { drawCard, CARD_W, CARD_H, SUIT_RAMP, PULA, VOLTA } from './cards.js';
+import { drawCard, CARD_W, CARD_H, SUIT_RAMP, drawSkipIcon, drawReverseIcon } from './cards.js';
 
 // Tempos (ms). Também usados para os robôs esperarem a animação acabar.
 export const T = {
@@ -108,12 +108,12 @@ async function run() {
   FX.running = false;
 }
 
-// ------------------------------------------------------------ sprites
+// ------------------------------------------------------------ símbolos
 
-/** Canvas pixelado posicionado na camada, centrado em (x, y). */
+/** Canvas posicionado na camada, centrado em (x, y), com `scale` px/unidade. */
 function place(canvas, scale, x, y) {
-  const w = canvas.width * scale;
-  const hh = canvas.height * scale;
+  const w = canvas._lw * scale;
+  const hh = canvas._lh * scale;
   Object.assign(canvas.style, { width: `${w}px`, height: `${hh}px`, left: `${x - w / 2}px`, top: `${y - hh / 2}px` });
   layer().append(canvas);
   return canvas;
@@ -122,45 +122,33 @@ function place(canvas, scale, x, y) {
 /** Disco de 30x30 na cor do naipe (ou nas 4 cores, para o +4). */
 function badge(c, paintInside) {
   const S = 30;
-  const cv = pixelCanvas(S, S, 'uc-fx');
+  const cv = makeCanvas(S, S, 'uc-fx', 6);
   const g = cv.getContext('2d');
-  const keys = Object.keys(SUIT_RAMP);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const dx = x + 0.5 - S / 2;
-      const dy = y + 0.5 - S / 2;
-      const d = Math.hypot(dx, dy);
-      if (d > 14.5) continue;
-      const ramp = c ? SUIT_RAMP[c] : SUIT_RAMP[keys[(dx < 0 ? 0 : 1) + (dy < 0 ? 0 : 2)]];
-      g.fillStyle = d > 13 ? PAL.ink : d > 11.6 ? PAL.white : (dx + dy < -12 ? ramp[0] : ramp[1]);
-      g.fillRect(x, y, 1, 1);
-    }
+  g.save();
+  circle(g, S / 2, S / 2, 14); g.clip();
+  if (c) {
+    const [L, B, D] = SUIT_RAMP[c];
+    const gr = g.createLinearGradient(0, 0, S * 0.6, S);
+    gr.addColorStop(0, L); gr.addColorStop(0.5, B); gr.addColorStop(1, D);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, S, S);
+  } else {
+    Object.keys(SUIT_RAMP).forEach((k, i) => { g.fillStyle = SUIT_RAMP[k][1]; g.fillRect(i % 2 ? S / 2 : 0, i < 2 ? 0 : S / 2, S / 2, S / 2); });
   }
+  g.restore();
+  circle(g, S / 2, S / 2, 13.2);
+  g.lineWidth = 2;
+  g.strokeStyle = '#fff';
+  g.stroke();
   paintInside(g, S);
   return cv;
 }
 
-/** Sprite 11x11 em dobro (22x22) no meio do disco. */
-function bigSprite(g, rows, S, color, flip = false) {
-  const o = (S - 22) / 2;
-  rows.forEach((row, r) => [...row].forEach((ch, col) => {
-    if (ch !== 'X') return;
-    const cx = flip ? 10 - col : col;
-    g.fillStyle = PAL.ink; g.fillRect(o + cx * 2 + 1, o + r * 2 + 1, 2, 2);
-  }));
-  rows.forEach((row, r) => [...row].forEach((ch, col) => {
-    if (ch !== 'X') return;
-    const cx = flip ? 10 - col : col;
-    g.fillStyle = color; g.fillRect(o + cx * 2, o + r * 2, 2, 2);
-  }));
-}
-
 function symbol(e) {
-  if (e.t === 'skip') return badge(e.c, (g, S) => bigSprite(g, PULA, S, PAL.white));
-  if (e.t === 'reverse') return badge(e.c, (g, S) => bigSprite(g, VOLTA, S, PAL.white, e.dir < 0));
+  if (e.t === 'skip') return badge(e.c, (g, S) => drawSkipIcon(g, S / 2, S / 2, 20, '#fff', 'rgba(0,0,0,.35)'));
+  if (e.t === 'reverse') return badge(e.c, (g, S) => drawReverseIcon(g, S / 2, S / 2, 21, '#fff', 'rgba(0,0,0,.35)', e.dir < 0));
   const txt = `+${e.n}`;
-  const scale = txt.length > 2 ? 1 : 2;
-  return badge(e.c, (g, S) => drawText(g, txt, Math.round((S - textWidth(txt, scale)) / 2), Math.round((S - 7 * scale) / 2), PAL.white, PAL.ink, scale));
+  return badge(e.c, (g, S) => outlinedText(g, txt, S / 2, S / 2, txt.length > 2 ? 11 : 14, '#fff', PAL.ink));
 }
 
 // ------------------------------------------------------------ efeitos
@@ -231,7 +219,7 @@ async function oneCard(e) {
   const k = FX.geo.scale();
   const from = FX.geo.deck();
   const to = FX.geo.seat(e.pid, e.me, true);
-  const cv = pixelCanvas(CARD_W, CARD_H, 'uc-fx');
+  const cv = makeCanvas(CARD_W, CARD_H, 'uc-fx');
   drawCard(cv.getContext('2d'), 0, 0, 0, { back: true });
   const el = place(cv, k, from.x, from.y);
   const dx = to.x - from.x;

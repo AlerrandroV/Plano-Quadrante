@@ -11,7 +11,7 @@
 // canvas do tabuleiro) e chama tableLayout() + fitTable().
 import { h } from './dom.js';
 import { showModal } from './modal.js';
-import { PAL, TEAM, drawPawn, drawSprite, pixelCanvas, PAWN_W, PAWN_H } from './pixel.js';
+import { PAL, TEAM, GOLD, drawPawn, makeCanvas, fitBacking, roundRect, circle, mix, PAWN_W, PAWN_H } from './gfx.js';
 
 /** Monta a grade da partida. sideA/sideB: listas de painéis. */
 export function tableLayout({ shared, sideA, sideB, center, log }) {
@@ -73,14 +73,14 @@ export function fitTable(pq, canvas, native, holder, { cap = null, sides = 2, mi
     // Jogos em que a mão importa mais que a mesa limitam o tamanho da mesa.
     if (cap) S = Math.min(S, cap(W, H - logH, landscape));
     S = Math.max(110, S);
-    const k = S / native;
-    const size = Math.floor(native * k);
-    // Reduzir em modo pixelado apaga linhas finas: abaixo de 100%, suaviza.
-    canvas.classList.toggle('shrunk', k < 1);
+    const size = Math.floor(S);
+    const sizeH = Math.floor(size * aspect);
     pq.style.setProperty('--board', `${size}px`);
-    pq.style.setProperty('--board-h', `${Math.floor(size * aspect)}px`);
+    pq.style.setProperty('--board-h', `${sizeH}px`);
     canvas.style.width = `${size}px`;
-    canvas.style.height = `${Math.floor(size * aspect)}px`;
+    canvas.style.height = `${sizeH}px`;
+    // O canvas ganha os pixels reais da tela: as formas saem nítidas.
+    fitBacking(canvas, size, sizeH);
   };
   run();
   holder.ro?.disconnect();
@@ -125,140 +125,92 @@ export function stat(icon, label, value) {
     statIcon(icon), h('b', {}, value));
 }
 
+// Ícones dos números dos painéis (vetor, 24x24).
 const ICONS = {
-  cativeiro: [
-    '..KKK..',
-    '.KFFFK.',
-    '.KF.FK.',
-    'KKKKKKK',
-    'KGGGGGK',
-    'KGGKGGK',
-    'KGGKGGK',
-    'KGGGGGK',
-    'KKKKKKK',
-  ],
-  board: [
-    'KKKKKKKKK',
-    'KF.F.F.FK',
-    'KFFFFFFFK',
-    'KF.F.F.FK',
-    'KFFFFFFFK',
-    'KF.F.F.FK',
-    'KFFFFFFFK',
-    'KF.F.F.FK',
-    'KKKKKKKKK',
-  ],
-  reserva: [
-    '.........',
-    '.KKKKKKK.',
-    '.KWWWWWK.',
-    '.KWWWWWK.',
-    '.KWWWFFK.',
-    '.KWWWFFK.',
-    '.KWWFFFK.',
-    '.KKKKKKK.',
-    '.........',
-  ],
-  pedra: [
-    '..KKKKK..',
-    '.KWWWWWK.',
-    'KWWWWWWFK',
-    'KWWWWWWFK',
-    'KWWWWWFFK',
-    'KWWWWFFFK',
-    '.KFFFFFK.',
-    '..KKKKK..',
-    '.........',
-  ],
-  dama: [
-    'G.G.G.G..',
-    'GGGGGGG..',
-    'KGGGGGK..',
-    '..KKKKK..',
-    '.KWWWWWK.',
-    'KWWWWWWFK',
-    'KWWWWWFFK',
-    '.KFFFFFK.',
-    '..KKKKK..',
-  ],
-  domino: [
-    '..KKKKK..',
-    '..KWWWK..',
-    '..KWKWK..',
-    '..KWWWK..',
-    '..KKKKK..',
-    '..KWKWK..',
-    '..KWWWK..',
-    '..KWKWK..',
-    '..KKKKK..',
-  ],
-  monte: [
-    '.........',
-    '.KKKKKKK.',
-    '.KFFFFFK.',
-    '.KKKKKKK.',
-    '.KFFFFFK.',
-    '.KKKKKKK.',
-    '.KFFFFFK.',
-    '.KKKKKKK.',
-    '.........',
-  ],
-  carta: [
-    '.KKKKKK..',
-    '.KWWWWK..',
-    '.KWGGWKK.',
-    '.KWGGWKWK',
-    '.KWWWWKWK',
-    '.KKKKKKWK',
-    '..KWWWWWK',
-    '..KKKKKKK',
-    '.........',
-  ],
-  fichas: [
-    '..GGGGG..',
-    '.GKGKGKG.',
-    '.GGGGGGG.',
-    '..GGGGG..',
-    '.WWWWWWW.',
-    '.WKWKWKW.',
-    '.WWWWWWW.',
-    '..WWWWW..',
-    '.........',
-  ],
-  aposta: [
-    '....G....',
-    '...GGG...',
-    '..G.G.G..',
-    '....G....',
-    '..GGGGG..',
-    '.GKGKGKG.',
-    '.GGGGGGG.',
-    '..GGGGG..',
-    '.........',
-  ],
-  trofeu: [
-    'GGGGGGGGG',
-    'GKGGGGGKG',
-    'GKGGGGGKG',
-    '.GGGGGGG.',
-    '..GGGGG..',
-    '...GGG...',
-    '....G....',
-    '..GGGGG..',
-    '.KKKKKKK.',
-  ],
+  // Gaiola (peças capturadas).
+  cativeiro(g) {
+    roundRect(g, 5, 9, 14, 12, 2.5); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.beginPath(); g.arc(12, 9, 4.5, Math.PI, 0); g.stroke();
+    for (const x of [9, 12, 15]) { g.beginPath(); g.moveTo(x, 11); g.lineTo(x, 19); g.stroke(); }
+  },
+  // Tabuleiro.
+  board(g) {
+    roundRect(g, 4, 4, 16, 16, 2.5); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.fillStyle = PAL.ink;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if ((r + c) % 2) g.fillRect(4 + c * 4, 4 + r * 4, 4, 4);
+  },
+  // Reserva (peças guardadas).
+  reserva(g) {
+    roundRect(g, 4, 6, 16, 14, 3); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.fillStyle = PAL.fog; roundRect(g, 12, 12, 6, 6, 1.5); g.fill();
+  },
+  // Pedra de damas.
+  pedra(g) {
+    circle(g, 12, 13, 8); g.fillStyle = '#c9cfdc'; g.fill(); g.stroke();
+    circle(g, 12, 11.5, 8); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    circle(g, 12, 11.5, 4.5); g.stroke();
+  },
+  // Dama (pedra com coroa).
+  dama(g) {
+    circle(g, 12, 15, 7); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(5, 9); g.lineTo(5, 3); g.lineTo(8.5, 6); g.lineTo(12, 2); g.lineTo(15.5, 6); g.lineTo(19, 3); g.lineTo(19, 9); g.closePath();
+    g.fillStyle = GOLD[2]; g.fill(); g.stroke();
+  },
+  // Peça de dominó.
+  domino(g) {
+    roundRect(g, 7, 2.5, 10, 19, 2.5); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(8.5, 12); g.lineTo(15.5, 12); g.stroke();
+    g.fillStyle = PAL.ink;
+    for (const [x, y] of [[10, 5.5], [14, 9], [12, 15], [10, 18.5], [14, 18.5]]) { circle(g, x, y, 1.2); g.fill(); }
+  },
+  // Monte (cartas/peças empilhadas).
+  monte(g) {
+    for (const y of [14, 10, 6]) { roundRect(g, 4, y, 16, 5, 1.5); g.fillStyle = y === 6 ? '#fff' : PAL.fog; g.fill(); g.stroke(); }
+  },
+  // Cartas na mão.
+  carta(g) {
+    g.save(); g.translate(12, 12); g.rotate(-0.25);
+    roundRect(g, -8, -8, 11, 15, 2); g.fillStyle = PAL.fog; g.fill(); g.stroke();
+    g.rotate(0.5);
+    roundRect(g, -3, -8, 11, 15, 2); g.fillStyle = '#fff'; g.fill(); g.stroke();
+    g.fillStyle = PAL.danger; g.beginPath(); g.moveTo(2.5, -3); g.lineTo(5, 0); g.lineTo(2.5, 3); g.lineTo(0, 0); g.closePath(); g.fill();
+    g.restore();
+  },
+  // Fichas de poker.
+  fichas(g) {
+    for (const [y, col] of [[15, '#fff'], [10, GOLD[2]]]) {
+      g.beginPath(); g.ellipse(12, y + 2, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = mix(col, '#000', 0.25); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(12, y, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.stroke();
+    }
+  },
+  // Aposta (ficha com seta para cima).
+  aposta(g) {
+    g.beginPath(); g.ellipse(12, 18, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = GOLD[2]; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 3); g.moveTo(8, 7); g.lineTo(12, 3); g.lineTo(16, 7); g.stroke();
+  },
+  // Troféu.
+  trofeu(g) {
+    g.beginPath(); g.moveTo(6, 4); g.lineTo(18, 4); g.lineTo(17, 10); g.quadraticCurveTo(12, 15, 7, 10); g.closePath();
+    g.fillStyle = GOLD[2]; g.fill(); g.stroke();
+    g.beginPath(); g.arc(5.5, 7, 2.4, Math.PI * 0.5, Math.PI * 1.5); g.moveTo(18.5, 4.6); g.arc(18.5, 7, 2.4, -Math.PI * 0.5, Math.PI * 0.5); g.stroke();
+    g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 17); g.stroke();
+    roundRect(g, 7.5, 17, 9, 3.5, 1); g.fillStyle = GOLD[3]; g.fill(); g.stroke();
+  },
 };
 
 export function statIcon(kind) {
-  const c = pixelCanvas(9, 9, 'pq-icon');
+  const c = makeCanvas(24, 24, 'pq-icon');
   const g = c.getContext('2d');
-  const sprite = ICONS[kind] || ICONS.reserva;
-  drawSprite(g, sprite, 0, 0, { K: PAL.ink, F: PAL.fog, G: PAL.gold, W: PAL.white });
+  g.lineWidth = 1.6;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.strokeStyle = PAL.ink;
+  (ICONS[kind] || ICONS.reserva)(g);
   return c;
 }
 
 export function pawnIcon(color) {
-  const c = pixelCanvas(PAWN_W, PAWN_H, 'pq-pawn-icon');
+  const c = makeCanvas(PAWN_W, PAWN_H, 'pq-pawn-icon');
   drawPawn(c.getContext('2d'), 0, 0, color);
   return c;
 }

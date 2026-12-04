@@ -6,7 +6,7 @@
 //   ctx.shared -> true = todos na mesma tela (layout de mesa, painéis girados)
 import { h } from '../../ui/dom.js';
 import * as G from './rules.js';
-import { PAL, TEAM, drawSpider, drawDie, drawText, textWidth, pixelCanvas, DIE_SIZE, SPIDER_SIZE } from '../../ui/pixel.js';
+import { PAL, TEAM, GOLD, drawSpider, drawDie, drawText, textWidth, makeCanvas, layer, circle, litGradient, softShadow, DIE_SIZE, SPIDER_SIZE } from '../../ui/gfx.js';
 import { sfx } from '../../ui/sound.js';
 import {
   tableLayout, fitTable, setTurnColor, playerPanel as panel, spectatorPanel, btn, logBar,
@@ -307,8 +307,8 @@ const diceCanvases = new Set();
 
 function diceRow(state, { clickable, onRoll }) {
   const d = state.dice;
-  const hot = pixelCanvas(DIE_SIZE, DIE_SIZE, 'pq-die');
-  const cold = pixelCanvas(DIE_SIZE, DIE_SIZE, 'pq-die');
+  const hot = makeCanvas(DIE_SIZE, DIE_SIZE, 'pq-die');
+  const cold = makeCanvas(DIE_SIZE, DIE_SIZE, 'pq-die');
   hot._die = { type: 'hot', value: d?.x ?? null };
   cold._die = { type: 'cold', value: d?.y ?? null };
   hot._born = cold._born = performance.now();
@@ -389,7 +389,7 @@ export const RULES = {
 };
 
 function spiderIcon(color) {
-  const cv = pixelCanvas(SPIDER_SIZE, SPIDER_SIZE, 'pq-pawn-icon');
+  const cv = makeCanvas(SPIDER_SIZE, SPIDER_SIZE, 'pq-pawn-icon');
   drawSpider(cv.getContext('2d'), 0, 0, color);
   return cv;
 }
@@ -397,7 +397,7 @@ function spiderIcon(color) {
 // ============================================================ tabuleiro
 class Board {
   constructor() {
-    this.canvas = pixelCanvas(BW, BW, 'pq-board');
+    this.canvas = makeCanvas(BW, BW, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Teia de 9 por 9 pontos do Domínio da Teia');
     this.g = this.canvas.getContext('2d');
@@ -460,119 +460,108 @@ class Board {
    * cores das direções dos dados.
    */
   background() {
-    if (this.bg) return this.bg;
-    const c = document.createElement('canvas');
-    c.width = BW;
-    c.height = BW;
-    const g = c.getContext('2d');
-    const x0 = px(G.MIN);
-    const y0 = py(G.MAX);
-    const span = (G.MAX - G.MIN) * STEP;
-    const SILK = '#9aa6c4';
-    const SILK_HI = '#dfe6f5';
-    const SAG = 10; // controle da curva (o meio do fio afunda ~5 px)
+    return layer('teia-bg', BW, BW, this.canvas._scale, (g) => {
+      const x0 = px(G.MIN);
+      const y0 = py(G.MAX);
+      const x1 = px(G.MAX);
+      const y1 = py(G.MIN);
+      const SILK = 'rgba(190,204,232,.75)';
+      const SAG = 10; // controle da curva (o meio do fio afunda ~5)
 
-    // Noite com trama discreta.
-    g.fillStyle = PAL.ink;
-    g.fillRect(0, 0, BW, BW);
-    g.fillStyle = '#1e2238';
-    for (let y = 0; y < BW; y += 4) for (let x = ((y / 4) % 2) * 2; x < BW; x += 4) g.fillRect(x, y, 1, 1);
-
-    const dots = new Map(); // pixel -> cor (fios não se apagam uns aos outros)
-    const plot = (x, y, col) => { dots.set(`${Math.round(x)},${Math.round(y)}`, col); };
-    // Curva de um fio (Bézier quadrática), amostrada até não sobrar buraco.
-    const thread = (ax, ay, bx, by, cx, cy, col) => {
-      const n = Math.ceil(Math.hypot(bx - ax, by - ay)) * 2;
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        const x = (1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx;
-        const y = (1 - t) ** 2 * ay + 2 * (1 - t) * t * cy + t * t * by;
-        plot(x, y, col);
+      // Noite: azul profundo com luar no centro.
+      const sky = g.createRadialGradient(BW / 2, BW / 2, 10, BW / 2, BW / 2, BW * 0.72);
+      sky.addColorStop(0, '#2c3456'); sky.addColorStop(1, '#141629');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, BW, BW);
+      const edgeColor = (side) => TEAM[{ top: 'azul', bottom: 'verde', left: 'vermelho', right: 'laranja' }[side]].light;
+      g.lineCap = 'round';
+      // Fios de ancoragem: dos cantos da teia até os cantos da tela.
+      g.strokeStyle = 'rgba(120,135,175,.45)';
+      g.lineWidth = 0.8;
+      for (const [cx, cy, ex, ey] of [[x0, y0, 0, 0], [x1, y0, BW, 0], [x0, y1, 0, BW], [x1, y1, BW, BW]]) {
+        g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo((cx + ex) / 2 + 6, (cy + ey) / 2 + 6, ex, ey); g.stroke();
       }
-    };
-    const edgeColor = (side) => TEAM[{ top: 'azul', bottom: 'verde', left: 'vermelho', right: 'laranja' }[side]].light;
-
-    // Fios de ancoragem: dos cantos da teia até os cantos da tela.
-    for (const [cx, cy, ex, ey] of [[x0, y0, 2, 2], [px(G.MAX), y0, BW - 3, 2], [x0, py(G.MIN), 2, BW - 3], [px(G.MAX), py(G.MIN), BW - 3, BW - 3]]) {
-      thread(cx, cy, ex, ey, (cx + ex) / 2, (cy + ey) / 2, '#4a5474');
-    }
-    // Fios horizontais: curvam para o eixo X0 (y = 0); o próprio eixo é reto.
-    for (let y = G.MIN; y <= G.MAX; y++) {
-      if (y === 0) continue;
-      const toward = Math.sign(0 - y) * -1; // no canvas, y cresce para baixo
-      const col = y === G.MAX ? edgeColor('top') : y === G.MIN ? edgeColor('bottom') : SILK;
-      for (let x = G.MIN; x < G.MAX; x++) {
-        const ax = px(x); const bx = px(x + 1); const ay = py(y);
-        thread(ax, ay, bx, ay, (ax + bx) / 2, ay + toward * SAG, col);
-      }
-    }
-    // Fios verticais: curvam para o eixo Y0 (x = 0).
-    for (let x = G.MIN; x <= G.MAX; x++) {
-      if (x === 0) continue;
-      const toward = Math.sign(0 - x);
-      const col = x === G.MAX ? edgeColor('right') : x === G.MIN ? edgeColor('left') : SILK;
-      for (let y = G.MIN; y < G.MAX; y++) {
-        const ay = py(y); const by = py(y + 1); const ax = px(x);
-        thread(ax, ay, ax, by, ax + toward * SAG, (ay + by) / 2, col);
-      }
-    }
-    for (const [k, col] of dots) {
-      const [x, y] = k.split(',').map(Number);
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
-    }
-    // Eixos X0 e Y0: fios retos e mais grossos (2 px), com brilho.
-    g.fillStyle = SILK;
-    g.fillRect(px(0), y0, 2, span);
-    g.fillRect(x0, py(0), span, 2);
-    g.fillStyle = SILK_HI;
-    g.fillRect(px(0), y0, 1, span);
-    g.fillRect(x0, py(0), span, 1);
-    // Gotinhas de orvalho em alguns fios (sempre nos mesmos lugares).
-    let seed = 7;
-    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    for (let i = 0; i < 22; i++) {
-      const gx = G.MIN + Math.floor(rnd() * 8);
-      const gy = G.MIN + 1 + Math.floor(rnd() * 7);
-      const x = px(gx) + 8 + Math.floor(rnd() * 16);
-      const y = py(gy) + (gy > 0 ? 3 : -3);
-      g.fillStyle = '#c8fbff'; g.fillRect(x, y, 1, 1);
-      g.fillStyle = '#5b6b8c'; g.fillRect(x, y + 1, 1, 1);
-    }
-    // Nós de seda em cada ponto; o centro é o "miolo" dourado da teia.
-    for (let x = G.MIN; x <= G.MAX; x++) {
+      const thread = (ax, ay, bx, by, cx, cy) => { g.moveTo(ax, ay); g.quadraticCurveTo(cx, cy, bx, by); };
+      // Fios horizontais: curvam para o eixo X0 (y = 0); o próprio eixo é reto.
       for (let y = G.MIN; y <= G.MAX; y++) {
-        const cx = px(x);
-        const cy = py(y);
-        if (x === 0 && y === 0) {
-          g.fillStyle = PAL.ink; g.fillRect(cx - 4, cy - 4, 10, 10);
-          g.fillStyle = '#c98b3a'; g.fillRect(cx - 3, cy - 3, 8, 8);
-          g.fillStyle = PAL.gold; g.fillRect(cx - 2, cy - 2, 6, 6);
-          g.fillStyle = '#fff6c8'; g.fillRect(cx - 1, cy - 1, 2, 2);
-          continue;
+        if (y === 0) continue;
+        const toward = Math.sign(0 - y) * -1; // no canvas, y cresce para baixo
+        const edge = y === G.MAX ? edgeColor('top') : y === G.MIN ? edgeColor('bottom') : null;
+        g.beginPath();
+        for (let x = G.MIN; x < G.MAX; x++) {
+          const ax = px(x); const bx = px(x + 1); const ay = py(y);
+          thread(ax, ay, bx, ay, (ax + bx) / 2, ay + toward * SAG);
         }
-        g.fillStyle = PAL.ink; g.fillRect(cx - 2, cy - 2, 6, 6);
-        g.fillStyle = SILK; g.fillRect(cx - 1, cy - 1, 4, 4);
-        g.fillStyle = SILK_HI; g.fillRect(cx - 1, cy - 1, 2, 2);
+        g.strokeStyle = edge || SILK;
+        g.lineWidth = edge ? 1.6 : 0.9;
+        g.stroke();
       }
-    }
-    // Números das coordenadas nas margens (embaixo: x; à esquerda: y).
-    for (let v = G.MIN; v <= G.MAX; v++) {
-      const label = String(v);
-      const w = textWidth(label);
-      drawText(g, label, px(v) - Math.floor(w / 2) + 1, py(G.MIN) + 10, v === 0 ? PAL.gold : PAL.steel);
-      drawText(g, label, x0 - 10 - w, py(v) - 3, v === 0 ? PAL.gold : PAL.steel);
-    }
-    this.bg = c;
-    return c;
+      // Fios verticais: curvam para o eixo Y0 (x = 0).
+      for (let x = G.MIN; x <= G.MAX; x++) {
+        if (x === 0) continue;
+        const toward = Math.sign(0 - x);
+        const edge = x === G.MAX ? edgeColor('right') : x === G.MIN ? edgeColor('left') : null;
+        g.beginPath();
+        for (let y = G.MIN; y < G.MAX; y++) {
+          const ay = py(y); const by = py(y + 1); const ax = px(x);
+          thread(ax, ay, ax, by, ax + toward * SAG, (ay + by) / 2);
+        }
+        g.strokeStyle = edge || SILK;
+        g.lineWidth = edge ? 1.6 : 0.9;
+        g.stroke();
+      }
+      // Eixos X0 e Y0: fios retos, mais grossos e brilhantes.
+      g.strokeStyle = '#e8eefc';
+      g.lineWidth = 1.8;
+      g.shadowColor = 'rgba(200,220,255,.6)';
+      g.shadowBlur = 4;
+      g.beginPath(); g.moveTo(px(0), y0); g.lineTo(px(0), y1); g.moveTo(x0, py(0)); g.lineTo(x1, py(0)); g.stroke();
+      g.shadowBlur = 0;
+      // Gotinhas de orvalho (sempre nos mesmos lugares).
+      let seed = 7;
+      const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      for (let i = 0; i < 22; i++) {
+        const gx = G.MIN + Math.floor(rnd() * 8);
+        const gy = G.MIN + 1 + Math.floor(rnd() * 7);
+        const x = px(gx) + 8 + rnd() * 16;
+        const y = py(gy) + (gy > 0 ? 3 : -3);
+        const dew = g.createRadialGradient(x - 0.4, y - 0.4, 0.1, x, y, 1.6);
+        dew.addColorStop(0, '#ffffff'); dew.addColorStop(1, 'rgba(160,240,255,.25)');
+        g.fillStyle = dew;
+        circle(g, x, y, 1.4); g.fill();
+      }
+      // Nós de seda em cada ponto; o centro é o "miolo" dourado da teia.
+      for (let x = G.MIN; x <= G.MAX; x++) {
+        for (let y = G.MIN; y <= G.MAX; y++) {
+          const cx = px(x);
+          const cy = py(y);
+          if (x === 0 && y === 0) {
+            g.fillStyle = litGradient(g, cx, cy, 5, [GOLD[0], GOLD[2], GOLD[3]]);
+            g.shadowColor = 'rgba(255,205,117,.8)'; g.shadowBlur = 8;
+            circle(g, cx, cy, 4.6); g.fill();
+            g.shadowBlur = 0;
+            continue;
+          }
+          g.fillStyle = litGradient(g, cx, cy, 2.6, ['#ffffff', '#c9d3ea', '#7f8bab']);
+          circle(g, cx, cy, 2.2); g.fill();
+        }
+      }
+      // Números das coordenadas nas margens (embaixo: x; à esquerda: y).
+      for (let v = G.MIN; v <= G.MAX; v++) {
+        const label = String(v);
+        const w = textWidth(label);
+        drawText(g, label, px(v) - w / 2, py(G.MIN) + 10, v === 0 ? PAL.gold : PAL.fog);
+        drawText(g, label, x0 - 10 - w, py(v) - 3.5, v === 0 ? PAL.gold : PAL.fog);
+      }
+    });
   }
 
   draw(t) {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(this.background(), 0, 0);
+    g.clearRect(0, 0, BW, BW);
+    g.drawImage(this.background(), 0, 0, BW, BW);
 
     // Animação em andamento?
     let anim = this.anim;
@@ -583,7 +572,6 @@ class Board {
     }
 
     // Peças (pés do peão um pouco abaixo da interseção).
-    const blink = Math.floor(t / 280) % 2 === 0;
     for (const p of s.pieces) {
       if (anim && p.id === anim.pieceId && animPos < 1) continue;
       const color = s.players[p.owner].color;
@@ -594,7 +582,7 @@ class Board {
 
     // Marcas (só depois das animações)
     if (!anim) {
-      for (const m of this.marks) this.drawMark(m, t, blink);
+      for (const m of this.marks) this.drawMark(m, t);
     }
   }
 
@@ -607,78 +595,77 @@ class Board {
     const fy = py(anim.from.y);
     const x = fx + (px(anim.to.x) - fx) * prog;
     const y = fy + (py(anim.to.y) - fy) * prog;
-    const lift = Math.round(Math.sin(Math.PI * k) * 20);
+    const lift = Math.sin(Math.PI * k) * 20;
     // Fio de seda que a aranha solta no salto (só ao mover, não ao chegar da reserva).
     if (anim.kind === 'move') {
-      const n = Math.ceil(Math.hypot(x - fx, y - lift - fy) / 3);
-      g.fillStyle = 'rgba(223,230,245,0.75)';
-      for (let i = 0; i <= n; i++) {
-        const t = i / Math.max(1, n);
-        g.fillRect(Math.round(fx + (x - fx) * t), Math.round(fy + (y - lift - fy) * t), 1, 1);
-      }
+      g.save();
+      g.strokeStyle = 'rgba(223,230,245,0.75)';
+      g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(fx, fy); g.lineTo(x, y - lift); g.stroke();
+      g.restore();
     }
     // Sombra no chão (diminui quando a aranha sobe).
-    const sw = 16 - Math.round(lift / 4);
-    g.fillStyle = 'rgba(0,0,0,0.45)';
-    g.fillRect(Math.round(x) - sw / 2, Math.round(y) + 6, sw, 3);
-    drawSpider(g, Math.round(x) - 12, Math.round(y) - 11 - lift, color);
+    softShadow(g, x, y + 7, 8 - lift / 5, 2.4, 0.4);
+    drawSpider(g, x - 12, y - 11 - lift, color);
   }
 
   drawPoof(anim, k) {
-    // Explosãozinha de pixels na captura (estrelas em 8 direções).
+    // Faíscas na captura (estrelas em 8 direções).
     const g = this.g;
     const cx = px(anim.to.x);
     const cy = py(anim.to.y);
-    const r = 6 + Math.round(k * 32);
+    const r = 6 + k * 32;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - k * 1.4);
     for (const [dx, dy] of G.DIRS8) {
       const len = dx && dy ? 0.75 : 1;
-      const x = Math.round(cx + dx * r * len);
-      const y = Math.round(cy + dy * r * len);
-      g.fillStyle = k < 0.3 ? PAL.white : PAL.gold;
-      g.fillRect(x - 1, y - 3, 2, 6);
-      g.fillRect(x - 3, y - 1, 6, 2);
-      g.fillStyle = PAL.white;
-      g.fillRect(x - 1, y - 1, 2, 2);
+      const x = cx + dx * r * len;
+      const y = cy + dy * r * len;
+      sparkle(g, x, y, 4, k < 0.3 ? '#ffffff' : PAL.gold);
     }
+    g.restore();
   }
 
-  drawMark(m, t, blink) {
+  drawMark(m, t) {
     const g = this.g;
     const cx = px(m.x);
     const cy = py(m.y);
     if (m.kind === 'movable') {
       // Setinha balançando em cima das peças que podem andar.
-      const bob = Math.floor(t / 200) % 2 ? 2 : 0;
-      const top = cy - 22 + bob;
-      for (let i = 0; i < 6; i++) {
-        g.fillStyle = PAL.ink;
-        g.fillRect(cx - 6 + i, top + i, 12 - 2 * i + 1, 1);
-      }
-      for (let i = 0; i < 5; i++) {
-        g.fillStyle = i === 0 ? '#c8fbff' : PAL.cyan;
-        g.fillRect(cx - 4 + i, top + i, 9 - 2 * i, 1);
-      }
+      const bob = Math.sin(t / 160) * 2;
+      const top = cy - 21 + bob;
+      g.save();
+      g.beginPath(); g.moveTo(cx - 5, top); g.lineTo(cx + 5, top); g.lineTo(cx, top + 6); g.closePath();
+      g.fillStyle = PAL.cyan;
+      g.shadowColor = 'rgba(115,239,247,.8)'; g.shadowBlur = 5;
+      g.fill();
+      g.shadowBlur = 0;
+      g.lineWidth = 0.8; g.strokeStyle = PAL.ink; g.lineJoin = 'round'; g.stroke();
+      g.restore();
       return;
     }
-    const strong = { target: PAL.gold, capture: PAL.danger, selected: PAL.cyan, card: PAL.cyan }[m.kind];
-    const soft = { target: '#a0784a', capture: '#8a2236', selected: PAL.cyan, card: '#3d8a90' }[m.kind];
-    const color = blink ? strong : soft; // pisca, mas nunca some
-    // Cantoneiras de "cursor" retrô (2 px) em volta da casa.
-    const r = 14;
-    const L = 8;
-    const cyc = cy;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const x0 = sx < 0 ? cx - r : cx + r - 1;
-      const y0 = sy < 0 ? cyc - r : cyc + r - 1;
-      g.fillStyle = PAL.ink;
-      g.fillRect(sx < 0 ? x0 - 1 : x0 - L + 1, sy < 0 ? y0 - 1 : y0 - 1, L + 1, 4);
-      g.fillRect(sx < 0 ? x0 - 1 : x0 - 2, sy < 0 ? y0 - 1 : y0 - L + 1, 4, L + 1);
-      g.fillStyle = color;
-      g.fillRect(sx < 0 ? x0 : x0 - L + 1, sy < 0 ? y0 : y0 - 1, L, 2);
-      g.fillRect(sx < 0 ? x0 : x0 - 1, sy < 0 ? y0 : y0 - L + 1, 2, L);
-    }
+    const color = { target: PAL.gold, capture: PAL.danger, selected: PAL.cyan, card: PAL.cyan }[m.kind];
+    const pulse = 0.55 + 0.45 * Math.sin(t / 180); // pulsa, mas nunca some
+    g.save();
+    g.lineWidth = 2;
+    g.strokeStyle = color;
+    g.shadowColor = color;
+    g.shadowBlur = 6 * pulse;
+    g.globalAlpha = 0.6 + 0.4 * pulse;
+    circle(g, cx, cy, 12.5); g.stroke();
     if (m.kind === 'target' && !G.pieceAt(this.state, m.x, m.y)) {
-      for (let k = -3; k <= 3; k++) g.fillRect(cx - (3 - Math.abs(k)), cyc + k, 2 * (3 - Math.abs(k)) + 1, 1);
+      g.globalAlpha = 0.85;
+      circle(g, cx, cy, 3.2 + pulse); g.fillStyle = color; g.fill();
     }
+    g.restore();
   }
+}
+
+/** Faísca de quatro pontas. */
+function sparkle(g, x, y, r, color) {
+  g.beginPath();
+  g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r);
+  g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r);
+  g.fillStyle = color;
+  g.fill();
 }

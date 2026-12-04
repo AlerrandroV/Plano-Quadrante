@@ -2,7 +2,7 @@
 // numa caixa de 9 lugares e 3 caixas de 3 lugares (os jogos). O jogador
 // arruma as cartas como quiser: toque numa carta e depois noutro lugar.
 import { h } from '../../ui/dom.js';
-import { hiCanvas, PAL, pixelCanvas, drawText, textWidth } from '../../ui/pixel.js';
+import { makeCanvas, PAL, GOLD, drawText, textWidth, layer, tableRound, roundRect } from '../../ui/gfx.js';
 import { tableLayout, fitTable, setTurnColor, playerPanel, spectatorPanel, btn, logBar } from '../../ui/table.js';
 import { sfx } from '../../ui/sound.js';
 import { drawCard52, drawSlot, felt, CW, CH, rankOf, suitOf } from '../../ui/cards52.js';
@@ -238,7 +238,7 @@ function onSlotTap(i) {
 
 function slotButton(state, i, myTurn) {
   const id = ui.slots[i];
-  const c = hiCanvas(CW + 4, CH + 4, 'pf-card');
+  const c = makeCanvas(CW + 4, CH + 4, 'pf-card');
   const g = c.getContext('2d');
   if (id == null) drawSlot(g, 2, 2);
   else {
@@ -310,7 +310,7 @@ const DISC = { x: SIZE / 2 + 22, y: SIZE / 2 - CH / 2 };
 
 class Board {
   constructor() {
-    this.canvas = hiCanvas(SIZE, SIZE, 'pq-board');
+    this.canvas = makeCanvas(SIZE, SIZE, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Mesa: monte e descarte');
     this.g = this.canvas.getContext('2d');
@@ -358,7 +358,8 @@ class Board {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.drawImage(background(), 0, 0);
+    g.clearRect(0, 0, SIZE, SIZE);
+    g.drawImage(background(this.canvas._scale), 0, 0, SIZE, SIZE);
     if (s.phase === 'over' && s.result) return this.drawWin(s);
     const blink = Math.floor(t / 400) % 2 === 0;
     const canDraw = this.onTap && s.phase === 'draw';
@@ -417,41 +418,31 @@ class Board {
   }
 }
 
-/** Estrelinha dourada (marca dos melés). */
+/** Estrelinha dourada (marca dos melés), com o canto em (x, y). */
 function star(g, x, y) {
-  g.fillStyle = PAL.ink; g.fillRect(x - 1, y + 1, 9, 5); g.fillRect(x + 2, y - 2, 3, 11);
-  g.fillStyle = '#ffcd75'; g.fillRect(x, y + 2, 7, 3); g.fillRect(x + 3, y - 1, 1, 9); g.fillRect(x + 2, y + 1, 3, 5);
-  g.fillStyle = '#fff6c8'; g.fillRect(x + 3, y + 2, 1, 1);
+  g.save();
+  g.translate(x + 3.5, y + 3.5);
+  g.beginPath();
+  for (let i = 0; i <= 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 2 : 4.6;
+    if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath();
+  g.fillStyle = GOLD[1];
+  g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 2;
+  g.fill();
+  g.shadowBlur = 0;
+  g.lineWidth = 0.6; g.strokeStyle = GOLD[4]; g.lineJoin = 'round'; g.stroke();
+  g.restore();
 }
 
 function label(g, text, cx, y) {
-  // Fonte só tem números e A/J/Q/K: escreve o número e um tracinho.
   const num = text.replace(/[^0-9]/g, '');
-  drawText(g, num, Math.round(cx - textWidth(num) / 2), y, PAL.white, PAL.ink);
+  drawText(g, num, cx - textWidth(num) / 2, y, PAL.white, 'rgba(0,0,0,.45)');
 }
 
-let bg = null;
-function background() {
-  if (bg) return bg;
-  bg = document.createElement('canvas');
-  bg.width = SIZE;
-  bg.height = SIZE;
-  const g = bg.getContext('2d');
-  g.fillStyle = PAL.ink; g.fillRect(0, 0, SIZE, SIZE);
-  const c = SIZE / 2;
-  const tmp = document.createElement('canvas');
-  tmp.width = SIZE; tmp.height = SIZE;
-  felt(tmp.getContext('2d'), SIZE, SIZE);
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
-      if (d > 99) continue;
-      if (d > 91) { g.fillStyle = d > 97 ? '#3a2414' : d < 93 ? '#8a6040' : ((y % 3) ? '#5a3a22' : '#6e4a2c'); g.fillRect(x, y, 1, 1); }
-    }
-  }
-  g.save();
-  g.beginPath(); g.arc(c, c, 91, 0, Math.PI * 2); g.clip();
-  g.drawImage(tmp, 0, 0);
-  g.restore();
-  return bg;
+/** Fundo: mesa redonda de feltro verde com borda de madeira. */
+function background(scale) {
+  return layer('pife-table', SIZE, SIZE, scale, (g) => tableRound(g, SIZE / 2, SIZE / 2, 99, ['#2f7a5c', '#1d4a3a', '#10302a']));
 }

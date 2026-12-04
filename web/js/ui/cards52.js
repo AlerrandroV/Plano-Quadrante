@@ -7,12 +7,10 @@
 // bem diferentes (paus com três folhas redondas, espadas pontuda), os
 // "pips" de verdade nas cartas de número e figuras no Valete, Dama e Rei.
 // As mesas usam canvas em 2x (hiCanvas) para aproveitar esse detalhe.
-import { PAL, drawText, textWidth } from './pixel.js';
+import { PAL, GOLD, mix, roundRect, circle, outlinedText, cacheMap, makeCanvas, FONT } from './gfx.js';
 
 export const CW = 32; // tamanho na mesa (unidades de arte)
 export const CH = 46;
-const W = 64; // resolução real de cada carta
-const H = 92;
 export const JOKER = 52;
 export const SUITS4 = ['ouros', 'paus', 'copas', 'espadas'];
 export const SUIT_NAME = ['Ouros', 'Paus', 'Copas', 'Espadas'];
@@ -28,107 +26,100 @@ export function cardLabel(code) {
   return `${RANK_NAME[rankOf(code)]} de ${SUIT_NAME[suitOf(code)]}`;
 }
 
-const RED = ['#ff9a9a', '#d8344f', '#8a1c2c'];
-const BLACK = ['#7a8099', '#22253a', '#0e0f18'];
+const RED = ['#ff8a8a', '#d8344f', '#8a1c2c'];
+const BLACK = ['#6a7090', '#22253a', '#0e0f18'];
 const ramp = (suit) => (suit === 0 || suit === 2 ? RED : BLACK);
 
 // ---------------------------------------------------------- naipes
-// Formas em coordenadas 0..1 (u para a direita, v para baixo).
-const circ = (u, v, cx, cy, r) => (u - cx) ** 2 + (v - cy) ** 2 <= r * r;
-const stem = (u, v) => v >= 0.6 && v <= 0.97 && Math.abs(u - 0.5) <= 0.05 + Math.max(0, v - 0.78) * 0.95;
-const SHAPES = [
-  // Ouros: losango.
-  (u, v) => Math.abs(u - 0.5) / 0.4 + Math.abs(v - 0.5) / 0.5 <= 1,
-  // Paus: três folhas redondas + cabo.
-  (u, v) => circ(u, v, 0.5, 0.27, 0.215) || circ(u, v, 0.265, 0.58, 0.215) || circ(u, v, 0.735, 0.58, 0.215)
-    || circ(u, v, 0.5, 0.52, 0.14) || stem(u, v),
+// Caminhos numa caixa 1x1.
+function stemPath(g) {
+  g.moveTo(0.44, 0.62);
+  g.quadraticCurveTo(0.46, 0.86, 0.3, 0.98);
+  g.lineTo(0.7, 0.98);
+  g.quadraticCurveTo(0.54, 0.86, 0.56, 0.62);
+  g.closePath();
+}
+const SUIT_PATHS = [
+  // Ouros: losango de lados levemente curvos.
+  (g) => {
+    g.moveTo(0.5, 0.02);
+    g.quadraticCurveTo(0.68, 0.3, 0.9, 0.5);
+    g.quadraticCurveTo(0.68, 0.7, 0.5, 0.98);
+    g.quadraticCurveTo(0.32, 0.7, 0.1, 0.5);
+    g.quadraticCurveTo(0.32, 0.3, 0.5, 0.02);
+    g.closePath();
+  },
+  // Paus: três folhas redondas e o cabo.
+  (g) => {
+    for (const [x, y] of [[0.5, 0.28], [0.27, 0.58], [0.73, 0.58]]) { g.moveTo(x + 0.215, y); g.arc(x, y, 0.215, 0, Math.PI * 2); }
+    g.moveTo(0.64, 0.52); g.arc(0.5, 0.52, 0.14, 0, Math.PI * 2);
+    stemPath(g);
+  },
   // Copas: coração.
-  (u, v) => circ(u, v, 0.29, 0.33, 0.235) || circ(u, v, 0.71, 0.33, 0.235)
-    || (v >= 0.33 && v <= 0.96 && Math.abs(u - 0.5) <= (0.47 * (0.96 - v)) / 0.63),
-  // Espadas: ponta em cima, dois lóbulos embaixo + cabo.
-  (u, v) => circ(u, v, 0.29, 0.6, 0.215) || circ(u, v, 0.71, 0.6, 0.215)
-    || (v >= 0.03 && v <= 0.62 && Math.abs(u - 0.5) <= (0.49 * (v - 0.03)) / 0.59) || stem(u, v),
+  (g) => {
+    g.moveTo(0.5, 0.95);
+    g.bezierCurveTo(0.3, 0.75, 0.04, 0.58, 0.05, 0.34);
+    g.bezierCurveTo(0.06, 0.12, 0.38, 0.04, 0.5, 0.26);
+    g.bezierCurveTo(0.62, 0.04, 0.94, 0.12, 0.95, 0.34);
+    g.bezierCurveTo(0.96, 0.58, 0.7, 0.75, 0.5, 0.95);
+    g.closePath();
+  },
+  // Espadas: ponta em cima, dois lóbulos embaixo e o cabo.
+  (g) => {
+    g.moveTo(0.5, 0.03);
+    g.bezierCurveTo(0.68, 0.25, 0.96, 0.4, 0.95, 0.6);
+    g.bezierCurveTo(0.94, 0.82, 0.62, 0.84, 0.5, 0.66);
+    g.bezierCurveTo(0.38, 0.84, 0.06, 0.82, 0.05, 0.6);
+    g.bezierCurveTo(0.04, 0.4, 0.32, 0.25, 0.5, 0.03);
+    g.closePath();
+    stemPath(g);
+  },
 ];
 
-const suitCache = new Map();
-/** Sprite do naipe com N pixels (com brilho no alto à esquerda). */
-function suitSprite(suit, N, color = null, flip = false) {
-  const key = `${suit}:${N}:${color}:${flip}`;
-  let c = suitCache.get(key);
-  if (c) return c;
-  c = document.createElement('canvas');
-  c.width = N; c.height = N;
-  const g = c.getContext('2d');
-  const R = color ? [color, color, color] : ramp(suit);
-  const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N && SHAPES[suit]((x + 0.5) / N, ((flip ? N - 1 - y : y) + 0.5) / N);
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      if (!inside(x, y)) continue;
-      let col = R[1];
-      if (N >= 11 && !color) {
-        if (!inside(x - 1, y) || !inside(x, flip ? y + 1 : y - 1)) col = R[0]; // borda iluminada
-        else if (!inside(x + 1, y) || !inside(x, flip ? y - 1 : y + 1)) col = R[2]; // borda na sombra
-      }
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
-    }
+/** Naipe numa caixa de `size` unidades com o canto em (x, y). */
+function suitAt(g, x, y, size, suit, color = null, flip = false) {
+  const R = ramp(suit);
+  g.save();
+  g.translate(x, y);
+  if (flip) { g.translate(0, size); g.scale(1, -1); }
+  g.scale(size, size);
+  g.beginPath();
+  SUIT_PATHS[suit](g);
+  if (color) g.fillStyle = color;
+  else {
+    const gr = g.createLinearGradient(0, 0, 0.5, 1);
+    gr.addColorStop(0, R[0]); gr.addColorStop(0.45, R[1]); gr.addColorStop(1, R[2]);
+    g.fillStyle = gr;
   }
-  suitCache.set(key, c);
-  return c;
+  g.fill();
+  g.restore();
 }
 
-/**
- * Naipe na mesa: 7*scale unidades de arte de lado. Em canvas 2x, sai com o
- * dobro de pixels (mais definido).
- */
+/** Naipe na mesa: 7*scale unidades de lado. */
 export function drawSuit4(g, x, y, suit, color = null, scale = 1) {
-  const size = 7 * scale;
-  const k = g.getTransform ? g.getTransform().a || 1 : 1;
-  g.drawImage(suitSprite(suit, Math.round(size * k), color), x, y, size, size);
+  suitAt(g, x, y, 7 * scale, suit, color);
 }
 
 // ----------------------------------------------------------- cartas
-const cardCache = new Map();
+const cardCache = cacheMap();
 function cached(key, paint) {
   let c = cardCache.get(key);
   if (!c) {
-    c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    const g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    paint(g);
+    c = makeCanvas(CW, CH, '', 5);
+    paint(c.getContext('2d'));
     cardCache.set(key, c);
   }
   return c;
 }
 
-/** Corpo: cantos arredondados, contorno, sombra embaixo e à direita. */
-function body(g, fill, edge, shade) {
-  const r = 4;
-  const inRound = (x, y, w, h, rr) => {
-    const cx = Math.min(Math.max(x, rr), w - 1 - rr);
-    const cy = Math.min(Math.max(y, rr), h - 1 - rr);
-    return (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr + 0.5;
-  };
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      if (!inRound(x, y, W, H, r)) continue;
-      const border = !inRound(x - 1, y, W, H, r) || !inRound(x + 1, y, W, H, r) || !inRound(x, y - 1, W, H, r) || !inRound(x, y + 1, W, H, r);
-      g.fillStyle = border ? PAL.ink : (x >= W - 3 || y >= H - 3) ? shade : fill;
-      if (!border && (x === 1 || y === 1)) g.fillStyle = edge;
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-}
-
-function drawSprite2(g, rows, x, y, colors, s = 1) {
-  rows.forEach((row, r) => [...row].forEach((ch, c) => {
-    const col = colors[ch];
-    if (!col) return;
-    g.fillStyle = col;
-    g.fillRect(x + c * s, y + r * s, s, s);
-  }));
+/** Corpo: cantos arredondados, borda fina, fundo marfim. */
+function body(g, fill = '#fdfdf8') {
+  roundRect(g, 0.35, 0.35, CW - 0.7, CH - 0.7, 3);
+  g.fillStyle = fill;
+  g.fill();
+  g.lineWidth = 0.5;
+  g.strokeStyle = 'rgba(0,0,0,.4)';
+  g.stroke();
 }
 
 /** Valor e naipe no canto (o de baixo é o mesmo girado 180°). */
@@ -136,21 +127,20 @@ function corner(g, code) {
   const r = rankOf(code);
   const s = suitOf(code);
   const C = ramp(s);
-  const label = RANK_LABEL[r];
-  if (label === '10') {
-    // "10" mais estreito, para caber no canto.
-    drawText(g, '1', 1, 5, C[1], null, 2);
-    drawText(g, '0', 10, 5, C[1], null, 2);
-  } else {
-    drawText(g, label, 5, 5, C[1], null, 2);
-  }
-  g.drawImage(suitSprite(s, 11), 4, 22);
+  g.save();
+  g.font = `700 ${RANK_LABEL[r] === '10' ? 7.2 : 8}px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = C[1];
+  g.fillText(RANK_LABEL[r], 5.2, 9.4);
+  g.restore();
+  suitAt(g, 2.4, 10.8, 5.6, s);
 }
 
-// Posição dos pips: colunas (E, C, D) e linhas de 0 (topo) a 1 (base).
-const L = 22;
-const M = 32;
-const Rr = 42;
+// Pips: colunas (E, C, D) e linhas de 0 (topo) a 1 (base).
+const L = 10.5;
+const M = 16;
+const Rr = 21.5;
 const PIPS = {
   2: [[M, 0], [M, 1]],
   3: [[M, 0], [M, 0.5], [M, 1]],
@@ -162,104 +152,149 @@ const PIPS = {
   9: [[L, 0], [Rr, 0], [L, 1 / 3], [Rr, 1 / 3], [M, 0.5], [L, 2 / 3], [Rr, 2 / 3], [L, 1], [Rr, 1]],
   10: [[L, 0], [Rr, 0], [M, 1 / 6], [L, 1 / 3], [Rr, 1 / 3], [L, 2 / 3], [Rr, 2 / 3], [M, 5 / 6], [L, 1], [Rr, 1]],
 };
-const PIP = 13;
-const PIP_TOP = 19; // centro da linha de cima
-const PIP_BOT = 73; // centro da linha de baixo
+const PIP = 6.6;
+const PIP_TOP = 9.5;
+const PIP_BOT = 36.5;
 
-// Figuras (metade de cima; a de baixo é a mesma girada).
-const CROWN_K = ['..Y..Y..Y..', '.YYY.Y.YYY.', 'YYYYYYYYYYY', 'YRYYRYYRYYY', 'YYYYYYYYYYY'];
-const CROWN_Q = ['....Y.Y....', '...YYYYY...', '..YYRYRYY..', '.YYYYYYYYY.', 'YYYYYYYYYYY'];
-const CAP_J = ['...SSSSS...', '..SSSSSSS..', '.SSSSSSSSSF', 'SSSSSSSSSSF', '.....YY....'];
-
+/** Figura (Valete, Dama, Rei): moldura, retrato espelhado na metade de baixo. */
 function face(g, code) {
   const r = rankOf(code);
   const s = suitOf(code);
   const C = ramp(s);
-  // Moldura.
-  const x0 = 13; const y0 = 9; const x1 = 51; const y1 = 83;
-  g.fillStyle = C[1]; g.fillRect(x0, y0, x1 - x0, y1 - y0);
-  g.fillStyle = '#fff6dc'; g.fillRect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4);
-  g.fillStyle = '#f2b84b'; g.fillRect(x0 + 2, (y0 + y1) / 2, x1 - x0 - 4, 1);
-  // Metade de cima: chapéu/coroa, rosto, ombros com a cor do naipe.
-  const cx = 32;
-  const hat = r === 13 ? CROWN_K : r === 12 ? CROWN_Q : CAP_J;
-  drawSprite2(g, hat, cx - 11, 14, { Y: '#f2b84b', R: '#d8344f', S: C[1], F: '#f2b84b' }, 2);
-  // Rosto.
-  for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) {
-    if ((x - 4.5) ** 2 / 25 + (y - 4.5) ** 2 / 25 > 1) continue;
-    g.fillStyle = '#f4c9a0'; g.fillRect(cx - 5 + x, 25 + y, 1, 1);
-  }
-  g.fillStyle = PAL.ink; g.fillRect(cx - 3, 28, 2, 2); g.fillRect(cx + 1, 28, 2, 2);
-  g.fillStyle = '#c96a5a'; g.fillRect(cx - 1, 32, 2, 1);
-  if (r === 13) { g.fillStyle = '#8a5a2a'; g.fillRect(cx - 4, 33, 8, 3); } // barba do rei
-  if (r === 12) { g.fillStyle = '#c98b3a'; g.fillRect(cx - 7, 26, 2, 9); g.fillRect(cx + 5, 26, 2, 9); } // cabelo da dama
-  // Roupa: triângulo com a cor do naipe e enfeite dourado.
-  for (let y = 0; y < 10; y++) {
-    const half = 4 + y;
-    g.fillStyle = y === 0 ? '#f2b84b' : C[y < 3 ? 0 : 1];
-    g.fillRect(cx - half, 36 + y, half * 2, 1);
-  }
-  g.drawImage(suitSprite(s, 7, '#f4f4f4'), cx - 3, 39);
-  // Metade de baixo: a mesma figura girada.
+  const x0 = 6.5; const y0 = 4.5; const w = 19; const h = 37;
+  roundRect(g, x0, y0, w, h, 1.6);
+  const bg = g.createLinearGradient(0, y0, 0, y0 + h);
+  bg.addColorStop(0, '#fff7e0'); bg.addColorStop(1, '#f3e2b8');
+  g.fillStyle = bg;
+  g.fill();
+  g.lineWidth = 0.8;
+  g.strokeStyle = C[1];
+  g.stroke();
+  const half = () => {
+    const cx = 16;
+    // Roupa.
+    g.beginPath();
+    g.moveTo(cx - 8, 23); g.quadraticCurveTo(cx - 7, 17.5, cx, 16.8); g.quadraticCurveTo(cx + 7, 17.5, cx + 8, 23); g.closePath();
+    const robe = g.createLinearGradient(0, 16, 0, 23);
+    robe.addColorStop(0, C[0]); robe.addColorStop(1, C[1]);
+    g.fillStyle = robe; g.fill();
+    g.strokeStyle = GOLD[3]; g.lineWidth = 0.5; g.stroke();
+    // Gola dourada e naipe no peito.
+    g.beginPath(); g.moveTo(cx - 3, 17.2); g.lineTo(cx, 19.4); g.lineTo(cx + 3, 17.2); g.strokeStyle = GOLD[2]; g.lineWidth = 0.9; g.stroke();
+    suitAt(g, cx - 1.8, 19.6, 3.6, s, '#fff');
+    // Rosto.
+    circle(g, cx, 13.2, 3.4);
+    g.fillStyle = '#f6cfa6'; g.fill();
+    g.strokeStyle = '#b07a50'; g.lineWidth = 0.35; g.stroke();
+    g.fillStyle = PAL.ink;
+    circle(g, cx - 1.2, 12.8, 0.42); g.fill();
+    circle(g, cx + 1.2, 12.8, 0.42); g.fill();
+    g.strokeStyle = '#b04a4a'; g.lineWidth = 0.4;
+    g.beginPath(); g.arc(cx, 14, 0.9, 0.2, Math.PI - 0.2); g.stroke();
+    if (r === 13) { // barba do Rei
+      g.beginPath(); g.moveTo(cx - 3, 14); g.quadraticCurveTo(cx, 18.2, cx + 3, 14); g.quadraticCurveTo(cx, 15.6, cx - 3, 14);
+      g.fillStyle = '#8a5a2a'; g.fill();
+    }
+    if (r === 12) { // cabelo da Dama
+      g.fillStyle = '#c98b3a';
+      g.beginPath(); g.ellipse(cx - 3.4, 14.2, 1, 3, 0.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 3.4, 14.2, 1, 3, -0.2, 0, Math.PI * 2); g.fill();
+    }
+    // Coroa (Rei e Dama) ou chapéu (Valete).
+    g.beginPath();
+    if (r === 11) {
+      g.moveTo(cx - 4.2, 10.6); g.quadraticCurveTo(cx - 3, 6.6, cx + 1, 7.2); g.quadraticCurveTo(cx + 4.6, 7.8, cx + 4.2, 10.6); g.closePath();
+      g.fillStyle = C[1];
+    } else {
+      const top = r === 13 ? 6.2 : 6.8;
+      g.moveTo(cx - 3.8, 10.4); g.lineTo(cx - 4, top + 1); g.lineTo(cx - 1.9, top + 2.4); g.lineTo(cx, top); g.lineTo(cx + 1.9, top + 2.4); g.lineTo(cx + 4, top + 1); g.lineTo(cx + 3.8, 10.4); g.closePath();
+      const gr = g.createLinearGradient(0, top, 0, 10.4);
+      gr.addColorStop(0, GOLD[0]); gr.addColorStop(1, GOLD[3]);
+      g.fillStyle = gr;
+    }
+    g.fill();
+    g.strokeStyle = GOLD[4]; g.lineWidth = 0.35; g.stroke();
+    if (r === 11) { g.fillStyle = GOLD[1]; g.fillRect(cx - 4.2, 9.8, 8.4, 0.9); }
+  };
   g.save();
-  g.beginPath(); g.rect(x0 + 2, (y0 + y1) / 2 + 1, x1 - x0 - 4, (y1 - y0) / 2 - 3); g.clip();
-  g.translate(W, H); g.rotate(Math.PI);
-  g.drawImage(g.canvas, 0, 0, W, H / 2, 0, 0, W, H / 2);
+  roundRect(g, x0, y0, w, h, 1.6); g.clip();
+  half();
+  g.translate(CW, CH); g.rotate(Math.PI); half();
   g.restore();
+  // Linha do meio e letra grande nos cantos da moldura.
+  g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 0.4;
+  g.beginPath(); g.moveTo(x0 + 1, CH / 2); g.lineTo(x0 + w - 1, CH / 2); g.stroke();
 }
 
 function paintFace(g, code) {
   if (code === JOKER) return paintJoker(g);
-  body(g, '#f7f7f2', '#ffffff', '#d4d6e0');
+  body(g);
   const r = rankOf(code);
   const s = suitOf(code);
   if (r >= 11) face(g, code);
   else if (r === 1) {
-    const big = 30;
-    g.drawImage(suitSprite(s, big), (W - big) / 2, (H - big) / 2);
+    const big = 15;
+    suitAt(g, (CW - big) / 2, (CH - big) / 2, big, s);
   } else {
     for (const [x, f] of PIPS[r]) {
       const y = PIP_TOP + f * (PIP_BOT - PIP_TOP);
-      g.drawImage(suitSprite(s, PIP, null, f > 0.5), Math.round(x - PIP / 2), Math.round(y - PIP / 2));
+      suitAt(g, x - PIP / 2, y - PIP / 2, PIP, s, null, f > 0.5);
     }
   }
   corner(g, code);
-  g.save(); g.translate(W, H); g.rotate(Math.PI); corner(g, code); g.restore();
+  g.save(); g.translate(CW, CH); g.rotate(Math.PI); corner(g, code); g.restore();
 }
 
 function paintJoker(g) {
-  body(g, '#f7f7f2', '#ffffff', '#d4d6e0');
+  body(g);
   const cols = ['#d8344f', '#f2b84b', '#38b764', '#3b6fd9', '#7e4fd6'];
-  // Estrela grande colorida.
-  const cx = W / 2; const cy = H / 2;
-  for (let y = -20; y <= 20; y++) {
-    for (let x = -20; x <= 20; x++) {
-      const a = Math.atan2(y, x);
-      const d = Math.hypot(x, y);
-      const rr = 9 + 11 * Math.abs(Math.cos(2.5 * a));
-      if (d > rr) continue;
-      g.fillStyle = cols[Math.floor((d / 4 + (a + Math.PI) * 2)) % cols.length];
-      g.fillRect(cx + x, cy + y, 1, 1);
-    }
+  const cx = CW / 2; const cy = CH / 2;
+  // Estrela de 5 pontas com as cores.
+  g.save();
+  g.translate(cx, cy);
+  g.beginPath();
+  for (let i = 0; i <= 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? 4.6 : 11;
+    if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
   }
-  const star = (x, y) => { g.fillStyle = '#7e4fd6'; g.fillRect(x + 2, y, 2, 6); g.fillRect(x, y + 2, 6, 2); };
-  star(5, 5); star(W - 11, H - 11);
+  g.closePath();
+  const gr = g.createLinearGradient(-11, -11, 11, 11);
+  cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c));
+  g.fillStyle = gr;
+  g.fill();
+  g.strokeStyle = PAL.ink; g.lineWidth = 0.6; g.lineJoin = 'round'; g.stroke();
+  g.restore();
+  outlinedText(g, '★', 5, 6, 6, '#7e4fd6', 'rgba(0,0,0,0)');
+  outlinedText(g, '★', CW - 5, CH - 6, 6, '#7e4fd6', 'rgba(0,0,0,0)');
 }
 
 function paintBack(g) {
-  body(g, '#b8314a', '#d8485e', '#8a2238');
-  g.fillStyle = '#d8485e';
-  for (let y = 6; y < H - 6; y++) for (let x = 6; x < W - 6; x++) if ((x + y) % 6 === 0 || (x - y + 120) % 6 === 0) g.fillRect(x, y, 1, 1);
-  g.fillStyle = PAL.white;
-  g.fillRect(5, 5, W - 10, 2); g.fillRect(5, H - 7, W - 10, 2); g.fillRect(5, 5, 2, H - 10); g.fillRect(W - 7, 5, 2, H - 10);
-  // Emblema: losango dourado com os 4 naipes.
-  for (let y = -15; y <= 15; y++) {
-    const w = 15 - Math.abs(y);
-    g.fillStyle = Math.abs(y) >= 14 || w < 2 ? PAL.white : '#ffcd75';
-    g.fillRect(W / 2 - w, H / 2 + y, w * 2 || 1, 1);
-    if (w >= 2 && Math.abs(y) < 14) { g.fillStyle = PAL.white; g.fillRect(W / 2 - w, H / 2 + y, 1, 1); g.fillRect(W / 2 + w - 1, H / 2 + y, 1, 1); }
+  body(g, '#fdfdf8');
+  roundRect(g, 2, 2, CW - 4, CH - 4, 2);
+  const gr = g.createLinearGradient(0, 0, CW, CH);
+  gr.addColorStop(0, '#d8485e'); gr.addColorStop(1, '#8a2238');
+  g.fillStyle = gr;
+  g.fill();
+  g.save();
+  g.clip();
+  g.strokeStyle = 'rgba(255,255,255,.14)';
+  g.lineWidth = 0.5;
+  for (let i = -CH; i < CW + CH; i += 3) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + CH, CH); g.stroke();
+    g.beginPath(); g.moveTo(i, CH); g.lineTo(i + CH, 0); g.stroke();
   }
-  for (let s = 0; s < 4; s++) g.drawImage(suitSprite(s, 7), W / 2 - 7 + (s % 2) * 7, H / 2 - 7 + Math.floor(s / 2) * 7);
+  g.restore();
+  // Emblema: losango dourado com os 4 naipes.
+  g.save();
+  g.translate(CW / 2, CH / 2);
+  g.beginPath(); g.moveTo(0, -9.5); g.lineTo(8, 0); g.lineTo(0, 9.5); g.lineTo(-8, 0); g.closePath();
+  const eg = g.createLinearGradient(0, -9, 0, 9);
+  eg.addColorStop(0, GOLD[0]); eg.addColorStop(1, GOLD[2]);
+  g.fillStyle = eg; g.fill();
+  g.lineWidth = 0.8; g.strokeStyle = '#fff'; g.stroke();
+  g.restore();
+  for (let s = 0; s < 4; s++) suitAt(g, CW / 2 - 4.2 + (s % 2) * 4.4, CH / 2 - 4.2 + Math.floor(s / 2) * 4.4, 4, s);
 }
 
 /**
@@ -268,28 +303,38 @@ function paintBack(g) {
  */
 export function drawCard52(ctx, x, y, code, { back = false, glow = null, dim = false } = {}) {
   const img = back ? cached('back', paintBack) : cached(`c${code}`, (g) => paintFace(g, code));
+  ctx.save();
   if (glow) {
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 6;
+    roundRect(ctx, x - 1.2, y - 1.2, CW + 2.4, CH + 2.4, 4);
     ctx.fillStyle = glow;
-    ctx.fillRect(x - 1, y + 1, 1, CH - 2); ctx.fillRect(x + CW, y + 1, 1, CH - 2);
-    ctx.fillRect(x + 1, y - 1, CW - 2, 1); ctx.fillRect(x + 1, y + CH, CW - 2, 1);
-    ctx.fillRect(x - 2, y + 2, 1, CH - 4); ctx.fillRect(x + CW + 1, y + 2, 1, CH - 4);
-    ctx.fillRect(x + 2, y - 2, CW - 4, 1); ctx.fillRect(x + 2, y + CH + 1, CW - 4, 1);
+    ctx.fill();
+    ctx.shadowBlur = 0;
   }
-  if (dim) { ctx.save(); ctx.globalAlpha = 0.5; }
+  if (dim) ctx.globalAlpha = 0.5;
+  ctx.shadowColor = 'rgba(0,0,0,.3)';
+  ctx.shadowBlur = glow ? 0 : 2.5;
+  ctx.shadowOffsetY = 0.8;
   ctx.drawImage(img, x, y, CW, CH);
-  if (dim) ctx.restore();
+  ctx.restore();
 }
 
-/** Lugar vazio (contorno tracejado), para pilhas e caixas. */
+/** Lugar vazio (contorno tracejado arredondado), para pilhas e caixas. */
 export function drawSlot(ctx, x, y, color = 'rgba(255,255,255,.28)') {
-  ctx.fillStyle = color;
-  for (let i = 2; i < CW - 2; i += 3) { ctx.fillRect(x + i, y, 2, 1); ctx.fillRect(x + i, y + CH - 1, 2, 1); }
-  for (let i = 2; i < CH - 2; i += 3) { ctx.fillRect(x, y + i, 1, 2); ctx.fillRect(x + CW - 1, y + i, 1, 2); }
+  ctx.save();
+  roundRect(ctx, x + 0.5, y + 0.5, CW - 1, CH - 1, 3);
+  ctx.setLineDash([2.4, 2]);
+  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  ctx.restore();
 }
 
-/** Mesa de feltro (fundo dos jogos de cartas). */
-export function felt(g, w, h, base = '#1d4a3a', dark = '#163a2d') {
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  g.fillStyle = dark;
-  for (let y = 0; y < h; y += 3) for (let x = (y / 3) % 2; x < w; x += 3) g.fillRect(x, y, 1, 1);
+/** Mesa de feltro lisa (fundo dos jogos de cartas). */
+export function felt(g, w, h, base = '#1d4a3a', dark = '#12322a') {
+  const gr = g.createRadialGradient(w / 2, h * 0.4, 1, w / 2, h / 2, Math.max(w, h) * 0.75);
+  gr.addColorStop(0, mix(base, '#ffffff', 0.12)); gr.addColorStop(0.6, base); gr.addColorStop(1, dark);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
 }

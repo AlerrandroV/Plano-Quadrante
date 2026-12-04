@@ -1,7 +1,7 @@
 // Interface de Damas: tabuleiro preto e branco em pixel art, mesma
 // "mesa" dos outros jogos (ui/table.js).
 import { h } from '../../ui/dom.js';
-import { PAL, drawDisc, pixelCanvas, DISC_SIZE } from '../../ui/pixel.js';
+import { PAL, drawDisc, makeCanvas, layer, tableRect, roundRect, circle, softShadow, DISC_SIZE } from '../../ui/gfx.js';
 import {
   tableLayout, fitTable, setTurnColor, playerPanel, spectatorPanel, btn, logBar,
 } from '../../ui/table.js';
@@ -181,7 +181,7 @@ function damasPanel(state, i, { controls = null, flipped = false, me = false } =
 }
 
 function discIcon(color) {
-  const c = pixelCanvas(DISC_SIZE, DISC_SIZE, 'pq-disc-icon');
+  const c = makeCanvas(DISC_SIZE, DISC_SIZE, 'pq-disc-icon');
   drawDisc(c.getContext('2d'), 0, 0, color);
   return c;
 }
@@ -250,7 +250,7 @@ function cellXY(i, flip) {
 
 class Board {
   constructor() {
-    this.canvas = pixelCanvas(BW, BW, 'pq-board');
+    this.canvas = makeCanvas(BW, BW, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Tabuleiro de damas 8 por 8');
     this.g = this.canvas.getContext('2d');
@@ -305,48 +305,34 @@ class Board {
     requestAnimationFrame(frame);
   }
 
-  /** Tabuleiro (casas e moldura) desenhado uma vez para cada orientação. */
+  /** Tabuleiro (casas e moldura) desenhado uma vez para cada orientação e escala. */
   background() {
-    const key = this.flip ? 'f' : 'n';
-    this.bgs ||= {};
-    if (this.bgs[key]) return this.bgs[key];
-    const c = document.createElement('canvas');
-    c.width = BW;
-    c.height = BW;
-    const g = c.getContext('2d');
-    const span = D.N * CELL;
-    g.fillStyle = PAL.ink;
-    g.fillRect(0, 0, BW, BW);
-    // Moldura com chanfro (luz em cima/esquerda, sombra embaixo/direita).
-    g.fillStyle = '#4a5878'; g.fillRect(M - 8, M - 8, span + 16, span + 16);
-    g.fillStyle = '#7d8fae'; g.fillRect(M - 8, M - 8, span + 16, 2); g.fillRect(M - 8, M - 8, 2, span + 16);
-    g.fillStyle = '#2b3550'; g.fillRect(M - 8, M + span + 6, span + 16, 2); g.fillRect(M + span + 6, M - 8, 2, span + 16);
-    g.fillStyle = PAL.ink; g.fillRect(M - 2, M - 2, span + 4, span + 4);
-    for (let i = 0; i < D.N * D.N; i++) {
-      const { x, y } = cellXY(i, this.flip);
-      const dark = D.isDark(i);
-      g.fillStyle = dark ? DARK : LIGHT;
-      g.fillRect(x, y, CELL, CELL);
-      // Textura: grão nas casas claras, trama diagonal nas escuras.
-      g.fillStyle = dark ? '#2c2d38' : '#dcdce4';
-      for (let yy = 0; yy < CELL; yy += 3) {
-        for (let xx = (yy * 2) % 6; xx < CELL; xx += 6) g.fillRect(x + xx, y + yy, 1, 1);
+    return layer(`damas-${this.flip ? 'f' : 'n'}`, BW, BW, this.canvas._scale, (g) => {
+      const span = D.N * CELL;
+      // Moldura de madeira escura com cantos arredondados.
+      tableRect(g, M - 9, M - 9, span + 18, span + 18, ['#000', '#000', '#000'], 9, 8);
+      for (let i = 0; i < D.N * D.N; i++) {
+        const { x, y } = cellXY(i, this.flip);
+        const dark = D.isDark(i);
+        const gr = g.createLinearGradient(x, y, x + CELL, y + CELL);
+        if (dark) { gr.addColorStop(0, '#3b3d4c'); gr.addColorStop(1, '#262733'); } else { gr.addColorStop(0, '#f7f5ee'); gr.addColorStop(1, '#dedad0'); }
+        g.fillStyle = gr;
+        g.fillRect(x, y, CELL, CELL);
       }
-      // Relevo de cada casa.
-      g.fillStyle = dark ? '#33343f' : '#f6f6fa';
-      g.fillRect(x, y, CELL, 1); g.fillRect(x, y, 1, CELL);
-      g.fillStyle = dark ? '#1c1d25' : '#c9c9d3';
-      g.fillRect(x, y + CELL - 1, CELL, 1); g.fillRect(x + CELL - 1, y, 1, CELL);
-    }
-    this.bgs[key] = c;
-    return c;
+      // Brilho suave sobre o tabuleiro todo.
+      const shine = g.createLinearGradient(M, M, M + span, M + span);
+      shine.addColorStop(0, 'rgba(255,255,255,.08)'); shine.addColorStop(0.5, 'rgba(255,255,255,0)'); shine.addColorStop(1, 'rgba(0,0,0,.12)');
+      g.fillStyle = shine;
+      g.fillRect(M, M, span, span);
+    });
   }
 
   draw(t) {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.drawImage(this.background(), 0, 0);
+    g.clearRect(0, 0, BW, BW);
+    g.drawImage(this.background(), 0, 0, BW, BW);
 
     const team = (side) => s.players[D.sideIndex(s, side)].color;
     let anim = this.anim;
@@ -361,9 +347,10 @@ class Board {
     if (s.last && !anim) {
       for (const i of [s.last.from, s.last.path[s.last.path.length - 1]]) {
         const { x, y } = cellXY(i, this.flip);
-        g.fillStyle = '#b08a4a';
-        g.fillRect(x + 1, y + 1, 6, 2); g.fillRect(x + 1, y + 1, 2, 6);
-        g.fillRect(x + CELL - 7, y + CELL - 3, 6, 2); g.fillRect(x + CELL - 3, y + CELL - 7, 2, 6);
+        g.save();
+        roundRect(g, x + 1.5, y + 1.5, CELL - 3, CELL - 3, 4);
+        g.lineWidth = 1.4; g.strokeStyle = 'rgba(214,170,90,.75)'; g.stroke();
+        g.restore();
       }
     }
 
@@ -389,49 +376,48 @@ class Board {
       const f = k * steps - seg;
       const a = cellXY(seg === 0 ? anim.from : anim.path[seg - 1], this.flip);
       const b = cellXY(anim.path[seg], this.flip);
-      const x = Math.round(a.x + (b.x - a.x) * f);
-      const y = Math.round(a.y + (b.y - a.y) * f);
-      const lift = Math.round(Math.sin(Math.PI * f) * 12);
-      const sw = 22 - Math.round(lift / 2);
-      g.fillStyle = 'rgba(0,0,0,0.4)';
-      g.fillRect(x + 18 - sw / 2, y + 28, sw, 4);
+      const x = a.x + (b.x - a.x) * f;
+      const y = a.y + (b.y - a.y) * f;
+      const lift = Math.sin(Math.PI * f) * 12;
+      softShadow(g, x + 18, y + 22, 12 - lift / 3, 9 - lift / 4, 0.35);
       drawDisc(g, x + 4, y + 4 - lift, team(anim.side), { king: anim.king });
     }
 
-    if (!anim) {
-      const blink = Math.floor(t / 280) % 2 === 0;
-      for (const m of this.marks) this.mark(m, t, blink);
-    }
+    if (!anim) for (const m of this.marks) this.mark(m, t);
   }
 
-  mark(m, t, blink) {
+  mark(m, t) {
     const g = this.g;
     const { x, y } = cellXY(m.i, this.flip);
+    const cx = x + CELL / 2;
+    const cy = y + CELL / 2;
     if (m.kind === 'movable') {
       // Setinha balançando em cima das pedras que podem jogar.
-      const bob = Math.floor(t / 200) % 2 ? 2 : 0;
-      const cx = x + CELL / 2;
-      const top = y - 5 + bob;
-      for (let i = 0; i < 6; i++) { g.fillStyle = PAL.ink; g.fillRect(cx - 6 + i, top + i, 12 - 2 * i, 1); }
-      for (let i = 0; i < 5; i++) { g.fillStyle = i === 0 ? '#c8fbff' : PAL.cyan; g.fillRect(cx - 5 + i, top + i, 10 - 2 * i, 1); }
+      const top = y - 4 + Math.sin(t / 160) * 2;
+      g.save();
+      g.beginPath(); g.moveTo(cx - 5.5, top); g.lineTo(cx + 5.5, top); g.lineTo(cx, top + 6.5); g.closePath();
+      g.fillStyle = PAL.cyan;
+      g.shadowColor = 'rgba(115,239,247,.8)'; g.shadowBlur = 5;
+      g.fill();
+      g.shadowBlur = 0;
+      g.lineWidth = 0.8; g.strokeStyle = PAL.ink; g.lineJoin = 'round'; g.stroke();
+      g.restore();
       return;
     }
-    const strong = { target: PAL.gold, capture: PAL.danger, selected: PAL.cyan }[m.kind];
-    const soft = { target: '#a0784a', capture: '#8a2236', selected: PAL.cyan }[m.kind];
-    const L = 10;
-    const e = CELL - 2;
-    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const x0 = x + sx * e;
-      const y0 = y + sy * e;
-      g.fillStyle = blink ? strong : soft;
-      g.fillRect(sx ? x0 - L + 2 : x0, y0, L, 2);
-      g.fillRect(x0, sy ? y0 - L + 2 : y0, 2, L);
-    }
+    const color = { target: PAL.gold, capture: PAL.danger, selected: PAL.cyan }[m.kind];
+    const pulse = 0.55 + 0.45 * Math.sin(t / 180);
+    g.save();
+    roundRect(g, x + 2, y + 2, CELL - 4, CELL - 4, 6);
+    g.lineWidth = 2.2;
+    g.strokeStyle = color;
+    g.shadowColor = color;
+    g.shadowBlur = 7 * pulse;
+    g.globalAlpha = 0.6 + 0.4 * pulse;
+    g.stroke();
     if (m.kind === 'target' && !this.state.board[m.i]) {
-      g.fillStyle = blink ? strong : soft;
-      const cx = x + CELL / 2;
-      const cy = y + CELL / 2;
-      for (let k = -4; k <= 4; k++) g.fillRect(cx - (4 - Math.abs(k)), cy + k, 2 * (4 - Math.abs(k)) + 1, 1);
+      g.globalAlpha = 0.85;
+      circle(g, cx, cy, 4 + pulse); g.fillStyle = color; g.fill();
     }
+    g.restore();
   }
 }

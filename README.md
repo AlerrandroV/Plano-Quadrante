@@ -1,7 +1,7 @@
 # Plano Quadrante · plataforma de jogos
 
 Plataforma de **jogos de tabuleiro e de cartas para jogar junto, sem
-internet**, com visual retrô pixelado. O app se chama Plano Quadrante e
+internet**, com visual vetorial moderno (formas suaves, gradientes e sombras). O app se chama Plano Quadrante e
 começou com um jogo novo, hoje chamado *Domínio da Teia*, um
 jogo novo sobre o plano cartesiano, e agora reúne vários jogos com a mesma
 identidade visual.
@@ -134,16 +134,16 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/games/index.js       ← CATÁLOGO: lista de jogos, ilustrações, capacidade
   js/games/dominio-da-teia/rules.js, ui.js
   js/games/damas/rules.js, ui.js
-  js/ui/pixel.js          pixel art 2x gerada em código (aranhas, peões, pedras, dados, peças de dominó, fonte 5x7)
+  js/ui/gfx.js            gráficos vetoriais na resolução da tela (aranhas, peões, pedras, dados, dominó, mesas, texto)
   js/ui/table.js          "mesa" comum: grade simétrica, painéis, registro, ajuda
   js/ui/platform.js       catálogo, seletor de cores, placar
   js/ui/colors.js         as 10 cores e a regra de cores únicas
   js/games/domino/rules.js, ui.js
-  js/games/ultima-carta/rules.js, ui.js, cards.js (cartas em pixel art), fx.js (efeitos)
+  js/games/ultima-carta/rules.js, ui.js, cards.js (cartas em vetor), fx.js (efeitos)
   js/games/pife/rules.js, ui.js
   js/games/poker/rules.js, ui.js
   js/games/solitario/rules.js, ui.js
-  js/ui/cards52.js        baralho francês em pixel art, desenhado em 64x92 (Pife, Poker, Solitário)
+  js/ui/cards52.js        baralho francês em vetor (Pife, Poker, Solitário)
   js/bots/                robôs (damas: alfa-beta; Domínio da Teia: perigo; dominó: memória e bloqueio; Última Carta: ataque e memória de cores) + Web Worker
   js/ui/modal.js          janelas do próprio jogo (no lugar de confirm/prompt/dialog do navegador)
   js/modes/menu.js        menu do app: Mesma tela / Criar sala / Entrar numa sala (código ou salas na rede)
@@ -153,7 +153,7 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/modes/host.js        sala: QR, jogo, quem joga/assiste, placar, autoridade
   js/modes/player.js      jogador/espectador no navegador
   js/net/relay-client.js  WebSocket com reconexão automática
-  vendor/                 QR code e fontes pixel (licenças MIT e OFL)
+  vendor/                 QR code e fontes Fredoka e Nunito (licenças MIT e OFL)
 android/                  app Android (WebView + servidor NanoHTTPD + anúncio/busca de salas na rede)
 server/dev-server.mjs     o mesmo servidor do app, em Node, para testar no PC
 test/                     testes das regras de cada jogo
@@ -179,8 +179,8 @@ empacotada automaticamente dentro do APK.
 Cada jogo é uma pasta em `web/js/games/<id>/` com:
 
 - `rules.js`: regras como funções puras (fáceis de testar), seguindo o contrato abaixo;
-- `ui.js`: `render(root, view, ctx)` usando a mesa comum (`ui/table.js`) e a
-  pixel art (`ui/pixel.js`), para manter a identidade visual, e `RULES`, o
+- `ui.js`: `render(root, view, ctx)` usando a mesa comum (`ui/table.js`) e os
+  gráficos vetoriais (`ui/gfx.js`), para manter a identidade visual, e `RULES`, o
   texto do botão "?".
 
 ```js
@@ -391,32 +391,23 @@ fazer com um site `AlerrandroV.github.io`, mas aí quem **não** tem o app
 precisaria de internet para abrir o convite. O botão *Abrir no app* resolve
 com um toque, sem domínio e sem internet.
 
-## Pixel art em 2x
+## Gráficos vetoriais
 
-Tudo o que é desenhado nos jogos tem o dobro de pixels por peça:
+Tudo o que aparece nos jogos é desenhado com curvas, gradientes e sombras
+suaves (`ui/gfx.js`), na **resolução real da tela**: o canvas de cada mesa
+ganha os pixels que o aparelho tem (2x, 3x), então as formas ficam nítidas
+em qualquer celular, sem serrilhado.
 
-| Peça | Tamanho |
-|---|---|
-| Peão | 24×24 |
-| Pedra de damas | 28×28 |
-| Dado | 42×42 |
-| Peça de dominó | 24×48 |
-| Aranha | 24×24 |
-| Teia do Domínio da Teia | 300 px |
-| Tabuleiro de damas | 316 px |
-| Mesa do dominó | 352 px |
+- **Peças:** peão, aranha (patas articuladas, olhos, marca nas costas), pedra de damas (espessura, anéis em relevo, coroa dourada), dado de 8 faces com luz por face, peça de dominó marfim com pino dourado.
+- **Mesas:** madeira e feltro com luz no centro (redonda na Última Carta e no Pife, oval no Poker, retangular no Dominó e nas Damas); a teia do Domínio da Teia com fios curvos de verdade, orvalho e o miolo dourado brilhando.
+- **Cartas:** o baralho francês com naipes desenhados por curvas, pips de verdade e figuras no Valete, Dama e Rei; as cartas da Última Carta com chama, gota, folha e sol.
+- **Marcas de jogada:** anéis que pulsam suavemente, setinhas que flutuam, faíscas na captura.
+- **Texto:** fontes Fredoka (títulos e botões) e Nunito (textos), guardadas no app para funcionar sem internet.
+- **Interface:** botões, painéis e janelas com cantos arredondados, gradientes e sombras.
 
-Continua pixelado, mas com espaço para detalhe:
-- sombreado em 5 tons, brilho e contornos;
-- espessura e anel nas pedras, coroa com pedra vermelha;
-- chanfro, pino e pontos redondos no dominó;
-- a teia com fios curvos, nós de seda e orvalho, e os números das coordenadas no Domínio da Teia;
-- textura nas casas e no feltro.
-
-As peças são geradas por forma + luz (`ui/pixel.js`) e guardadas em cache,
-e o fundo dos tabuleiros é desenhado uma vez só. Num celular comum, o
-Domínio da Teia e as damas aparecem em 100%, nítidos. Em telas menores que
-o tabuleiro, a redução é suavizada, para não sumir linha fina.
+As mesas continuam desenhando em "unidades" fixas (o tabuleiro de damas tem
+316 unidades, a teia 300): só a escala muda conforme a tela. Fundos e
+cartas são desenhados uma vez por escala e guardados em cache.
 
 ## Sons e janelas
 
