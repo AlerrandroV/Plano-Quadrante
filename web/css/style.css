@@ -930,3 +930,10 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .game-option .seg.wrap { flex-wrap: wrap; }
 .game-option .seg.wrap .seg-label { flex: 0 0 100%; margin-bottom: 2px; }
 .game-option .seg.wrap .px-btn { flex: 1 1 28%; }
+
+/* Xadrez: promoção e vantagem de material */
+.pq-promo-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pq-promo { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; min-width: 0; }
+.pq-promo canvas { width: 48px; height: 48px; }
+.pq-promo span { font-size: 12px; }
+.pq-tag.lead { background: var(--mint); color: #fff; }

@@ -19,6 +19,9 @@ import * as pqRules from './dominio-da-teia/rules.js';
 import * as pqUi from './dominio-da-teia/ui.js';
 import * as damasRules from './damas/rules.js';
 import * as damasUi from './damas/ui.js';
+import * as xadrezRules from './xadrez/rules.js';
+import * as xadrezUi from './xadrez/ui.js';
+import { drawPiece } from './xadrez/pieces.js';
 import * as dominoRules from './domino/rules.js';
 import * as dominoUi from './domino/ui.js';
 import * as ucRules from './ultima-carta/rules.js';
@@ -59,6 +62,17 @@ export const GAMES = [
     options: damasRules.OPTIONS,
     seatHint: (n, i) => (i === 0 ? 'brancas, começa' : 'pretas'),
     art: artDamas,
+  },
+  {
+    ...xadrezRules,
+    render: xadrezUi.render,
+    help: xadrezUi.RULES,
+    id: 'xadrez',
+    name: 'Xadrez',
+    kind: 'Tabuleiro · regras oficiais',
+    spectators: true,
+    seatHint: (n, i) => (i === 0 ? 'brancas, começa' : 'pretas'),
+    art: artXadrez,
   },
   {
     ...dominoRules,
@@ -215,6 +229,25 @@ function artDamas(g) {
       else drawDisc(g, x + 2, y + 2, 'branco');
     }
   }
+}
+
+function artXadrez(g) {
+  // Canto do tabuleiro com rei, dama e cavalo.
+  const cell = 32;
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 4; c++) {
+      g.fillStyle = (r + c) % 2 ? '#c9bdfc' : '#ffffff';
+      g.fillRect(c * cell, r * cell - 16, cell, cell);
+    }
+  }
+  const piece = (t, color, x, y) => {
+    g.save(); g.translate(x, y); g.scale(cell / 36, cell / 36); drawPiece(g, 0, 0, t, color); g.restore();
+  };
+  piece('k', 'preto', 32, -16);
+  piece('n', 'preto', 64, 16);
+  piece('q', 'branco', 0, 48);
+  piece('p', 'branco', 96, 48);
+  piece('n', 'branco', 32, 48);
 }
 
 function artDomino(g) {
