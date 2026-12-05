@@ -45,6 +45,7 @@ export const GAMES = [
     render: pqUi.render,
     help: pqUi.RULES,
     id: 'dominio-da-teia',
+    category: 'tabuleiro',
     name: 'Domínio da Teia',
     kind: 'Teia · dados',
     spectators: true,
@@ -56,6 +57,7 @@ export const GAMES = [
     render: damasUi.render,
     help: damasUi.RULES,
     id: 'damas',
+    category: 'tabuleiro',
     name: 'Damas',
     kind: 'Tabuleiro · regras de 5 países',
     spectators: true,
@@ -68,6 +70,7 @@ export const GAMES = [
     render: xadrezUi.render,
     help: xadrezUi.RULES,
     id: 'xadrez',
+    category: 'tabuleiro',
     name: 'Xadrez',
     kind: 'Tabuleiro · regras oficiais',
     spectators: true,
@@ -79,6 +82,7 @@ export const GAMES = [
     render: dominoUi.render,
     help: dominoUi.RULES,
     id: 'domino',
+    category: 'pecas',
     name: 'Dominó',
     kind: 'Peças · batida ou pontos',
     spectators: true,
@@ -93,6 +97,7 @@ export const GAMES = [
     pace: ucUi.pace,
     help: ucUi.RULES,
     id: 'ultima-carta',
+    category: 'cartas',
     name: 'Última Carta',
     kind: 'Cartas · oficiais ou de rua',
     spectators: true,
@@ -106,6 +111,7 @@ export const GAMES = [
     render: pifeUi.render,
     help: pifeUi.RULES,
     id: 'pife',
+    category: 'cartas',
     name: 'Pife',
     kind: 'Cartas · tradicional ou da casa',
     spectators: true,
@@ -120,6 +126,7 @@ export const GAMES = [
     pace: pokerUi.pace,
     help: pokerUi.RULES,
     id: 'poker',
+    category: 'cartas',
     name: 'Poker',
     kind: "Cartas · Texas Hold'em",
     spectators: true,
@@ -133,6 +140,7 @@ export const GAMES = [
     render: solUi.render,
     help: solUi.RULES,
     id: 'solitario',
+    category: 'cartas',
     name: 'Solitário',
     kind: 'Cartas · paciência',
     spectators: true,
@@ -141,6 +149,27 @@ export const GAMES = [
     art: artSolitario,
   },
 ];
+
+// Filtros do catálogo: tipo de jogo e quantidade de jogadores.
+export const CATEGORIES = [
+  { id: 'tabuleiro', label: 'Tabuleiro' },
+  { id: 'cartas', label: 'Cartas' },
+  { id: 'pecas', label: 'Peças' },
+];
+export const PLAYER_FILTERS = [
+  { id: '1', label: '1', min: 1, max: 1 },
+  { id: '2', label: '2', min: 2, max: 2 },
+  { id: '3-4', label: '3–4', min: 3, max: 4 },
+  { id: '5+', label: '5+', min: 5, max: 99 },
+];
+
+/** O jogo passa no filtro? { cat: id|null, players: id|null } */
+export function matchesFilter(game, { cat = null, players = null } = {}) {
+  if (cat && game.category !== cat) return false;
+  const f = PLAYER_FILTERS.find((x) => x.id === players);
+  if (f && (game.meta.maxPlayers < f.min || game.meta.minPlayers > f.max)) return false;
+  return true;
+}
 
 /** Valores padrão das opções de um jogo. */
 export function defaultOptions(game) {
@@ -180,15 +209,15 @@ function feltArt(g, light, base, dark) {
 }
 
 function artTeia(g) {
-  g.fillStyle = '#f6f4ff'; g.fillRect(0, 0, ART_W, ART_H);
+  g.fillStyle = '#f2f9f4'; g.fillRect(0, 0, ART_W, ART_H);
   // Teia: fios curvos para os eixos, eixos retos, miolo dourado.
   const cx = 40; const cy = 40; const st = 9;
   g.lineWidth = 0.6;
   g.lineCap = 'round';
   for (let j = -4; j <= 4; j++) {
     if (j === 0) continue;
-    const edgeH = j === 4 ? TEAM.azul.base : j === -4 ? TEAM.verde.base : '#cdc5ef';
-    const edgeV = j === 4 ? TEAM.laranja.base : j === -4 ? TEAM.vermelho.base : '#cdc5ef';
+    const edgeH = j === 4 ? TEAM.azul.base : j === -4 ? TEAM.verde.base : '#c3e4cf';
+    const edgeV = j === 4 ? TEAM.laranja.base : j === -4 ? TEAM.vermelho.base : '#c3e4cf';
     g.beginPath();
     for (let i = -4; i < 4; i++) {
       const y = cy - j * st; const tw = j > 0 ? 3 : -3;
@@ -202,7 +231,7 @@ function artTeia(g) {
     }
     g.strokeStyle = edgeV; g.stroke();
   }
-  g.strokeStyle = '#9b86ff'; g.lineWidth = 1.2;
+  g.strokeStyle = '#5cc28f'; g.lineWidth = 1.2;
   g.beginPath(); g.moveTo(cx, cy - 36); g.lineTo(cx, cy + 36); g.moveTo(cx - 36, cy); g.lineTo(cx + 36, cy); g.stroke();
   g.fillStyle = '#ff6fa5'; g.beginPath(); g.arc(cx, cy, 2.6, 0, Math.PI * 2); g.fill();
   drawSpider(g, cx - 2 * st - 12, cy - 2 * st - 11, 'azul');
@@ -220,7 +249,7 @@ function artDamas(g) {
       const dark = (r + c) % 2 === 1;
       const x = c * cell;
       const y = r * cell - 8;
-      g.fillStyle = dark ? '#c9bdfc' : '#ffffff';
+      g.fillStyle = dark ? '#b5dfc4' : '#ffffff';
       g.fillRect(x, y, cell, cell);
       if (!dark) continue;
       if (r === 0) drawDisc(g, x + 2, y + 2, 'preto');
@@ -236,7 +265,7 @@ function artXadrez(g) {
   const cell = 32;
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 4; c++) {
-      g.fillStyle = (r + c) % 2 ? '#c9bdfc' : '#ffffff';
+      g.fillStyle = (r + c) % 2 ? '#b5dfc4' : '#ffffff';
       g.fillRect(c * cell, r * cell - 16, cell, cell);
     }
   }
@@ -261,7 +290,7 @@ function artDomino(g) {
 }
 
 function artCartas(g) {
-  feltArt(g, '#cbbcff', '#a996ff', '#8a72ff');
+  feltArt(g, '#c4e4ff', '#8ccaf8', '#5aaeee');
   // Leque de cartas: monte virado, um número, um Pula e um Coringa +4.
   const C = ucRules.CARDS;
   const find = (c, k, v) => C.findIndex((x) => x.c === c && x.k === k && (v == null || x.v === v));
@@ -290,7 +319,7 @@ function artPoker(g) {
   const stack = (x, n, b, l) => {
     for (let i = 0; i < n; i++) {
       const y = 66 - i * 3.2;
-      g.beginPath(); g.ellipse(x + 9, y + 1.6, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(60,40,120,.25)'; g.fill();
+      g.beginPath(); g.ellipse(x + 9, y + 1.6, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(20,80,50,.25)'; g.fill();
       g.beginPath(); g.ellipse(x + 9, y, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = b; g.fill();
       g.lineWidth = 0.6; g.strokeStyle = l; g.stroke();
       g.setLineDash([1.6, 2]); g.strokeStyle = '#fff';
@@ -300,7 +329,7 @@ function artPoker(g) {
   };
   stack(72, 9, '#f2546b', '#ffa3b0');
   stack(96, 6, '#4a8cff', '#9ec3ff');
-  stack(84, 3, '#9b7bff', '#cbbcff');
+  stack(84, 3, '#4cb884', '#bfe6cf');
 }
 
 function artSolitario(g) {

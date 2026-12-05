@@ -206,6 +206,15 @@ const ICONS = {
     g.beginPath(); g.ellipse(12, 18, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = GOLD[2]; g.fill(); g.stroke();
     g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 3); g.moveTo(8, 7); g.lineTo(12, 3); g.lineTo(16, 7); g.stroke();
   },
+  // Duas pessoas (quantidade de jogadores).
+  jogadores(g) {
+    g.fillStyle = '#fff';
+    circle(g, 15.5, 8, 3.2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(10.5, 19); g.quadraticCurveTo(10.5, 12.5, 15.5, 12.5); g.quadraticCurveTo(20.5, 12.5, 20.5, 19); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = PAL.gold;
+    circle(g, 8.5, 9, 3.2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(3.5, 20); g.quadraticCurveTo(3.5, 13.5, 8.5, 13.5); g.quadraticCurveTo(13.5, 13.5, 13.5, 20); g.closePath(); g.fill(); g.stroke();
+  },
   // Troféu.
   trofeu(g) {
     g.beginPath(); g.moveTo(6, 4); g.lineTo(18, 4); g.lineTo(17, 10); g.quadraticCurveTo(12, 15, 7, 10); g.closePath();

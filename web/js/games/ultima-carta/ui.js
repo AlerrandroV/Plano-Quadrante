@@ -12,9 +12,9 @@ import * as FX from './fx.js';
 
 const SIZE = 200; // mesa 200x200 (2x): cartas grandes na tela
 const DEBUG = new URLSearchParams(location.search).has('debug');
-const FELT_L = '#cbbcff';
-const FELT = '#a996ff';
-const FELT_D = '#8a72ff';
+const FELT_L = '#c4e4ff';
+const FELT = '#8ccaf8';
+const FELT_D = '#5aaeee';
 
 const ui = { board: null, last: null, snd: null };
 
@@ -363,7 +363,7 @@ class Board {
     const cy = SIZE / 2;
 
     // Sentido do jogo: setas girando num círculo.
-    const ramp = s.color ? SUIT_RAMP[s.color] : ['#c8c8e0', '#8a8aa8', '#4a4a66'];
+    const ramp = s.color ? SUIT_RAMP[s.color] : ['#c8e0d4', '#8aa899', '#4a6658'];
     const spin = (t / 2600) * s.dir;
     for (let k = 0; k < 6; k++) {
       const a = spin + (k * Math.PI) / 3;
@@ -436,7 +436,7 @@ function arrow(g, x, y, ang, color) {
   g.restore();
 }
 
-/** Fundo: mesa redonda de feltro roxo com borda de madeira. */
+/** Fundo: mesa redonda de feltro azul-céu. */
 function background(scale) {
   return layer('uc-table', SIZE, SIZE, scale, (g) => {
     tableRound(g, SIZE / 2, SIZE / 2, 99, [FELT_L, FELT, FELT_D]);

@@ -27,7 +27,7 @@ export function cardLabel(code) {
 }
 
 const RED = ['#ffa3b0', '#f2546b', '#d63a52'];
-const BLACK = ['#7a7590', '#2d2840', '#1f1b2e'];
+const BLACK = ['#7a7590', '#284034', '#1b2e25'];
 const ramp = (suit) => (suit === 0 || suit === 2 ? RED : BLACK);
 
 // ---------------------------------------------------------- naipes
@@ -116,7 +116,7 @@ function body(g, fill = '#fdfdf8') {
   g.fillStyle = fill;
   g.fill();
   g.lineWidth = 0.5;
-  g.strokeStyle = 'rgba(60,40,120,.28)';
+  g.strokeStyle = 'rgba(20,80,50,.28)';
   g.stroke();
 }
 
@@ -161,7 +161,7 @@ function face(g, code) {
   const C = ramp(s);
   const x0 = 6.5; const y0 = 4.5; const w = 19; const h = 37;
   roundRect(g, x0, y0, w, h, 1.6);
-  g.fillStyle = '#f3efff';
+  g.fillStyle = '#ebf7f0';
   g.fill();
   g.lineWidth = 0.8;
   g.strokeStyle = C[1];
@@ -238,7 +238,7 @@ function paintFace(g, code) {
 
 function paintJoker(g) {
   body(g);
-  const cols = ['#d8344f', '#f2b84b', '#38b764', '#3b6fd9', '#7e4fd6'];
+  const cols = ['#d8344f', '#f2b84b', '#38b764', '#3b6fd9', '#1f8a5a'];
   const cx = CW / 2; const cy = CH / 2;
   // Estrela de 5 pontas com as cores.
   g.save();
@@ -250,17 +250,17 @@ function paintJoker(g) {
     if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
   }
   g.closePath();
-  g.fillStyle = '#9b7bff';
+  g.fillStyle = '#4cb884';
   g.fill();
   g.restore();
-  outlinedText(g, '★', 5, 6, 6, '#7e4fd6', 'rgba(0,0,0,0)');
-  outlinedText(g, '★', CW - 5, CH - 6, 6, '#7e4fd6', 'rgba(0,0,0,0)');
+  outlinedText(g, '★', 5, 6, 6, '#1f8a5a', 'rgba(0,0,0,0)');
+  outlinedText(g, '★', CW - 5, CH - 6, 6, '#1f8a5a', 'rgba(0,0,0,0)');
 }
 
 function paintBack(g) {
   body(g, '#fdfdf8');
   roundRect(g, 2, 2, CW - 4, CH - 4, 2);
-  g.fillStyle = '#7c5cff';
+  g.fillStyle = '#1f9d63';
   g.fill();
   g.save();
   g.clip();

@@ -8,15 +8,15 @@
 
 // Paleta base (tema claro, cores sólidas).
 export const PAL = {
-  ink: '#2d2840',   // contornos e textos escuros
-  night: '#ece9f7',
+  ink: '#284034',   // contornos e textos escuros
+  night: '#e5f0e9',
   slate: '#ffffff',
-  steel: '#c9c3e3',
-  fog: '#77708f',
+  steel: '#c4e2d3',
+  fog: '#708f80',
   white: '#ffffff',
-  gold: '#7c5cff',  // destaque (violeta)
+  gold: '#1f9d63',  // destaque (verde)
   danger: '#f43f5e',
-  cyan: '#14b8a6',
+  cyan: '#3a9cf5',
   pink: '#ff6fa5',
   mint: '#2ec4a0',
 };
@@ -31,8 +31,8 @@ export const TEAM = {
   rosa: { light: '#ffb8d2', base: '#ff6fa5', dark: '#e8508a' },
   amarelo: { light: '#fff0a0', base: '#f2c81f', dark: '#d9ae08' },
   ciano: { light: '#9ff0ea', base: '#22c3c3', dark: '#12a5a5' },
-  branco: { light: '#ffffff', base: '#ffffff', dark: '#d6d1e6', edge: '#9a94ae' },
-  preto: { light: '#7a7590', base: '#4a4560', dark: '#36324a', edge: '#2d2840' },
+  branco: { light: '#ffffff', base: '#ffffff', dark: '#d1e6dc', edge: '#94aea1' },
+  preto: { light: '#7a7590', base: '#456052', dark: '#324a3e', edge: '#284034' },
 };
 for (const t of Object.values(TEAM)) t.edge ??= t.dark;
 
@@ -342,7 +342,7 @@ export function drawDisc(ctx, x, y, color, { king = false, ghost = false } = {})
   circle(ctx, 14, 13.6, 12.2);
   const dark = color === 'preto';
   ctx.fillStyle = litGradient(ctx, 14, 13.6, 12.2, dark
-    ? ['#7a7590', '#4a4560', '#403b55', '#2d2840']
+    ? ['#7a7590', '#456052', '#3b5548', '#284034']
     : [mix(t.light, '#fff', 0.4), t.light, t.base, mix(t.base, t.dark, 0.5)]);
   ctx.fill();
   ctx.lineWidth = 0.8;
@@ -429,13 +429,13 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
   }
   if (dim) ctx.globalAlpha = 0.45;
   // Sombra e corpo.
-  ctx.fillStyle = 'rgba(60,40,120,.14)';
+  ctx.fillStyle = 'rgba(20,80,50,.14)';
   roundRect(ctx, 0.8, 1.4, w, h, 4); ctx.fill();
   roundRect(ctx, 0.3, 0.3, w - 0.6, h - 0.6, 4);
-  ctx.fillStyle = back ? '#9b86ff' : '#ffffff';
+  ctx.fillStyle = back ? '#5cc28f' : '#ffffff';
   ctx.fill();
   ctx.lineWidth = 0.8;
-  ctx.strokeStyle = back ? '#7c5cff' : '#cfc8e3';
+  ctx.strokeStyle = back ? '#1f9d63' : '#c8e3d5';
   ctx.stroke();
   if (back) {
     // Losango no verso.
@@ -446,7 +446,7 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
     return;
   }
   // Divisória e pino.
-  ctx.strokeStyle = '#d6d1e6';
+  ctx.strokeStyle = '#d1e6dc';
   ctx.lineWidth = 0.9;
   ctx.beginPath();
   if (vertical) { ctx.moveTo(3.5, 24); ctx.lineTo(20.5, 24); } else { ctx.moveTo(24, 3.5); ctx.lineTo(24, 20.5); }
@@ -475,7 +475,7 @@ export function drawTile(ctx, x, y, vertical, a, b, { back = false, glow = null,
 export function tableRound(g, cx, cy, r, felt) {
   const rim = r * 0.07;
   g.save();
-  circle(g, cx, cy + 2, r); g.fillStyle = 'rgba(60,40,120,.12)'; g.fill();
+  circle(g, cx, cy + 2, r); g.fillStyle = 'rgba(20,80,50,.12)'; g.fill();
   circle(g, cx, cy, r); g.fillStyle = felt[2]; g.fill();
   circle(g, cx, cy, r - rim); g.fillStyle = felt[1]; g.fill();
   g.restore();
@@ -485,7 +485,7 @@ export function tableRound(g, cx, cy, r, felt) {
 export function tableOval(g, cx, cy, rx, ry, felt) {
   const rim = Math.min(rx, ry) * 0.09;
   g.save();
-  g.beginPath(); g.ellipse(cx, cy + 2, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(60,40,120,.12)'; g.fill();
+  g.beginPath(); g.ellipse(cx, cy + 2, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(20,80,50,.12)'; g.fill();
   g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = felt[2]; g.fill();
   g.beginPath(); g.ellipse(cx, cy, rx - rim, ry - rim, 0, 0, Math.PI * 2); g.fillStyle = felt[1]; g.fill();
   g.restore();
@@ -494,7 +494,7 @@ export function tableOval(g, cx, cy, rx, ry, felt) {
 /** Mesa retangular de cantos arredondados (borda de `rim`). */
 export function tableRect(g, x, y, w, h, felt, rim = 8, radius = 10) {
   g.save();
-  roundRect(g, x, y + 2, w, h, radius); g.fillStyle = 'rgba(60,40,120,.12)'; g.fill();
+  roundRect(g, x, y + 2, w, h, radius); g.fillStyle = 'rgba(20,80,50,.12)'; g.fill();
   roundRect(g, x, y, w, h, radius); g.fillStyle = felt[2]; g.fill();
   roundRect(g, x + rim, y + rim, w - rim * 2, h - rim * 2, Math.max(2, radius - rim / 2));
   g.fillStyle = felt[1];

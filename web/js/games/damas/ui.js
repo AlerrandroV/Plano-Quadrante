@@ -25,7 +25,7 @@ function discAt(g, x, y, color, opts) {
   drawDisc(g, 4, 4, color, opts);
   g.restore();
 }
-const LIGHT = '#e8e8ee';
+const LIGHT = '#e8eeeb';
 const DARK = '#25262f';
 const SEG_MS = 190;
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -328,11 +328,11 @@ class Board {
     return layer(`damas-${NN}-${this.flip ? 'f' : 'n'}`, BW, BW, this.canvas._scale, (g) => {
       const span = NN * CELL;
       // Moldura de madeira escura com cantos arredondados.
-      tableRect(g, M - 9, M - 9, span + 18, span + 18, ['#cbbcff', '#9b86ff', '#9b86ff'], 9, 8);
+      tableRect(g, M - 9, M - 9, span + 18, span + 18, ['#bfe6cf', '#5cc28f', '#5cc28f'], 9, 8);
       for (let i = 0; i < NN * NN; i++) {
         const { x, y } = cellXY(i, this.flip);
         const dark = D.isDark(i, NN);
-        g.fillStyle = dark ? '#c9bdfc' : '#ffffff';
+        g.fillStyle = dark ? '#b5dfc4' : '#ffffff';
         g.fillRect(x, y, CELL, CELL);
       }
     });

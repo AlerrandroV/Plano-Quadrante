@@ -9,7 +9,8 @@ identidade visual.
 | Jogo | Jogadores | Espectadores |
 |---|---|---|
 | **Domínio da Teia** (antes "Plano Quadrante") | 2 a 4 | sim |
-| **Damas** (regras brasileiras, 8×8) | 2 | sim |
+| **Damas** (regras do Brasil, internacional 10×10, EUA, Rússia ou Espanha) | 2 | sim |
+| **Xadrez** (regras oficiais) | 2 | sim |
 | **Dominó** (batida ou pontos) | 2 a 4 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Última Carta** (cartas; regras oficiais ou de rua) | 2 a 6 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Pife** (tradicional ou regras da casa) | 2 a 6 | sim (só na sala Wi-Fi ou você contra robôs) |
@@ -23,6 +24,15 @@ O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
 | GitHub Pages (`*.github.io`) | **Mesma tela** | Catálogo → nomes e cores → todos no mesmo aparelho. O site oferece o APK para jogar cada um no seu celular. |
 | App Android (APK) | **Menu**: Mesma tela ou Sala Wi-Fi | Na sala, o app abre um servidor no celular e mostra um QR code. |
 | Navegador de um amigo, pelo QR code | **Jogador** ou **espectador** | Basta estar no mesmo Wi-Fi (ou no hotspot de quem criou a sala). Funciona em Android e iPhone, sem instalar nada. |
+
+**Catálogo com filtros:** acima dos jogos, botões filtram por **tipo**
+(Tabuleiro, Cartas, Peças) e por **quantidade de jogadores** (1, 2, 3–4,
+5+). Vale no catálogo da mesma tela e no da sala Wi-Fi; o filtro fica
+lembrado no aparelho, e o jogo já escolhido na sala aparece sempre.
+
+**Mesma tela, de pé ou deitada:**
+- **Celular em pé** (apoiado na mesa, um jogador de cada lado): o painel de cima fica de cabeça para baixo, virado para quem está do outro lado. No xadrez, as peças pretas também ficam viradas para o jogador delas.
+- **Tela deitada** (notebook, tablet na horizontal): os painéis ficam um de cada lado do tabuleiro, os dois de pé.
 
 **Em todos os jogos:**
 - **Cor das peças:** cada jogador escolhe a sua entre 10 cores. Duas pessoas não podem ter a mesma.
@@ -134,6 +144,7 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/games/index.js       ← CATÁLOGO: lista de jogos, ilustrações, capacidade
   js/games/dominio-da-teia/rules.js, ui.js
   js/games/damas/rules.js, ui.js
+  js/games/xadrez/rules.js, ui.js, pieces.js (peças de xadrez em vetor)
   js/ui/gfx.js            gráficos vetoriais na resolução da tela (aranhas, peões, pedras, dados, dominó, mesas, texto)
   js/ui/table.js          "mesa" comum: grade simétrica, painéis, registro, ajuda
   js/ui/platform.js       catálogo, seletor de cores, placar
@@ -144,7 +155,7 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/games/poker/rules.js, ui.js
   js/games/solitario/rules.js, ui.js
   js/ui/cards52.js        baralho francês em vetor (Pife, Poker, Solitário)
-  js/bots/                robôs (damas: alfa-beta; Domínio da Teia: perigo; dominó: memória e bloqueio; Última Carta: ataque e memória de cores) + Web Worker
+  js/bots/                robôs (damas e xadrez: alfa-beta; Domínio da Teia: perigo; dominó: memória e bloqueio; Última Carta: ataque e memória de cores) + Web Worker
   js/ui/modal.js          janelas do próprio jogo (no lugar de confirm/prompt/dialog do navegador)
   js/modes/menu.js        menu do app: Mesma tela / Criar sala / Entrar numa sala (código ou salas na rede)
   js/ui/sound.js          efeitos sonoros 16 bits sintetizados (Web Audio, sem arquivos)
@@ -200,7 +211,7 @@ funcionar sem mexer na rede.
 
 ## Robôs (jogar contra o computador)
 
-Os dois jogos têm robôs em **3 níveis**:
+Todos os jogos têm robôs em **3 níveis**:
 - **Na mesma tela:** na preparação, cada lugar alterna *Pessoa → Fácil → Médio → Difícil*.
 - **Na sala Wi-Fi:** o mestre usa *+ Robô* na aba Pessoas. O robô entra como jogador: tem cor, joga ou assiste e conta no placar.
 
@@ -215,6 +226,16 @@ quantos meios-lances o robô enxerga à frente:
 
 A busca nunca para no meio de uma sequência de capturas obrigatórias.
 
+**Xadrez** (`web/js/bots/xadrez.js`): também minimax com poda alfa-beta,
+e no fim da busca continua só com as capturas (para não julgar a posição
+no meio de uma troca). Avalia material e posição das peças (centro,
+rei protegido no meio-jogo e ativo no final).
+- **Fácil:** 1 meio-lance, julga com bastante erro e às vezes faz um lance qualquer (deixa peças penduradas).
+- **Médio:** 3 meios-lances.
+- **Difícil:** até 6 meios-lances, com limite de tempo (~1,5 s).
+
+Em qualquer nível, um mate encontrado é sempre jogado.
+
 **Domínio da Teia** (`web/js/bots/dominio-da-teia.js`): o robô testa cada
 jogada possível (colocar ou mover, cartas, bônus) e avalia o resultado. O
 nível muda o que ele *percebe*:
@@ -228,6 +249,7 @@ Medido em partidas entre robôs (`test/bots.test.mjs` garante que continua assim
 |---|---|
 | Damas: Médio × Fácil | ~80% de vitórias do Médio |
 | Damas: Difícil × Médio | 9 vitórias, 1 empate e nenhuma derrota em 10 partidas |
+| Xadrez: Médio × Fácil e Difícil × Médio | vitória do mais forte em todas as partidas testadas |
 | Domínio da Teia: Médio × Fácil | ~91% de vitórias do Médio |
 | Domínio da Teia: Difícil × Médio | ~68% de vitórias do Difícil |
 
@@ -399,12 +421,12 @@ aparelho tem (2x, 3x), então as formas ficam nítidas em qualquer celular.
 
 O tema é **claro, de cores sólidas** (sem gradientes, sem madeira, sem
 dourado, sem marrom/laranja/azul escuro na interface):
-- **Fundo e superfícies:** lilás bem clarinho e branco; textos em grafite.
-- **Destaques:** violeta (botões principais, títulos, marcas de jogada), verde-água/menta (ação secundária, vez do jogador), rosa (coroa das damas, centro da teia, selos de nível, pino do dominó).
-- **Mesas:** lisas, de uma cor só, com a borda um tom mais escuro: lilás na Última Carta, verde nos jogos de baralho, verde-água no Dominó, lilás e branco nas Damas, a teia clara com fios lilases.
-- **Peças e cartas:** cores chapadas com contorno fino; cartas brancas com naipes sólidos; versos violeta.
+- **Fundo e superfícies:** verde bem clarinho e branco; textos em verde-grafite. Nada de roxo/lilás.
+- **Destaques:** verde (botões principais, títulos, marcas de jogada), azul-céu (peça selecionada), rosa (coroa das damas, centro da teia, selos de nível, pino do dominó).
+- **Mesas:** lisas, de uma cor só, com a borda um tom mais escuro: azul-céu na Última Carta, verde nos jogos de baralho, verde-água no Dominó, verde-claro e branco nas Damas e no Xadrez, a teia clara com fios verdes.
+- **Peças e cartas:** cores chapadas com contorno fino; cartas brancas com naipes sólidos; versos verdes. Peças de xadrez com silhuetas clássicas, na cor de cada jogador.
 - **Cores dos jogadores:** continuam as 10 para escolher (o laranja é uma delas), em tons mais claros.
-- **Ícone do app:** peão branco sobre violeta.
+- **Ícone do app:** peão branco sobre verde.
 - **Fontes:** Fredoka (títulos e botões) e Nunito (textos), guardadas no app.
 - **Área do jogador enxuta:** em todos os jogos menos o Domínio da Teia, o seu "painel" é só uma faixa fina (nome, cor e números) com a mão e os botões direto sobre o fundo; a mesa fica com o resto da tela. No Domínio da Teia continua o painel com os dados e as cartas especiais. Na mesma tela (dois jogadores no mesmo aparelho), os dois lados mantêm os painéis, e o fundo assume um tom bem claro da cor de quem está na vez.
 
@@ -423,9 +445,10 @@ cartas são desenhados uma vez por escala e guardados em cache.
   e o `prompt()` do navegador nem aparecem na WebView do app Android (os
   botões "Sair", "Desistir" e "Empate" não funcionavam lá por isso).
 
-## Damas: regras brasileiras
+## Damas: regras de 5 países
 
-Damas olímpicas no tabuleiro 8×8, casa a1 escura, 12 pedras de cada lado.
+Na preparação, escolha as regras. A **brasileira** é o padrão:
+damas olímpicas no tabuleiro 8×8, casa a1 escura, 12 pedras de cada lado.
 
 - **Começo:** as brancas começam. Em "Jogar de novo", os lados se invertem.
 - **Pedra:** anda uma casa na diagonal para frente e captura para frente e para trás.
@@ -435,8 +458,31 @@ Damas olímpicas no tabuleiro 8×8, casa a1 escura, 12 pedras de cada lado.
 - **Promoção:** a pedra só vira dama se *terminar* o lance na última fileira.
 - **Fim de jogo:** perde quem fica sem peças ou sem lances. Há empate por acordo ou por 20 lances seguidos de cada lado só com damas, sem captura. Também dá para desistir.
 
-Para personalizar, cada jogador pode trocar a cor das pedras (o padrão é
-branco e preto). O tabuleiro continua preto e branco.
+As outras regras mudam só o que é diferente:
+
+| Regras | Tabuleiro | Pedra captura para trás? | Dama | Lei da maioria? | Outro detalhe |
+|---|---|---|---|---|---|
+| **Brasil** | 8×8, 12 pedras | sim | voadora | sim | — |
+| **Internacional** | 10×10, 20 pedras | sim | voadora | sim | — |
+| **EUA** (checkers) | 8×8 | não | anda e captura 1 casa | não (captura livre) | — |
+| **Rússia** | 8×8 | sim | voadora | não (captura livre) | a pedra que chega à última fileira no meio de uma captura vira dama na hora e continua capturando como dama |
+| **Espanha/Portugal** | 8×8 | não | voadora | sim | — |
+
+Os robôs jogam com as regras escolhidas. Cada jogador pode trocar a cor
+das pedras (o padrão é branco e preto).
+
+## Xadrez: regras oficiais
+
+Regras da FIDE, com as brancas começando (em "Jogar de novo", as cores se
+invertem):
+- **Roque** pequeno e grande: rei e torre sem ter mexido, casas entre eles livres, e o rei não pode estar em xeque, passar por casa atacada nem terminar em xeque.
+- **En passant:** só no lance seguinte ao avanço duplo do peão.
+- **Promoção:** uma janela pergunta se o peão vira Dama, Torre, Bispo ou Cavalo.
+- **Fim:** xeque-mate; empate por afogamento, repetição tripla da posição, 50 lances de cada lado sem captura nem lance de peão, material insuficiente (rei contra rei, rei e bispo ou cavalo contra rei, só bispos da mesma cor) ou acordo. Também dá para desistir.
+- **Na tela:** toque numa peça e os pontos mostram os destinos (anel nas capturas); o último lance fica marcado em amarelo-limão e o rei em xeque em vermelho. O painel mostra o último lance em notação portuguesa (R, D, T, B, C) e a vantagem de material (+3, +5…).
+
+A geração de lances foi conferida com contagens conhecidas ("perft") da
+posição inicial e de posições com roques, en passant e promoções.
 
 ## Publicação (GitHub Actions)
 

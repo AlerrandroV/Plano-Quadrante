@@ -465,16 +465,16 @@ class Board {
       const y0 = py(G.MAX);
       const x1 = px(G.MAX);
       const y1 = py(G.MIN);
-      const SILK = '#cdc5ef';
+      const SILK = '#c3e4cf';
       const SAG = 10; // controle da curva (o meio do fio afunda ~5)
 
       // Noite: azul profundo com luar no centro.
-      g.fillStyle = '#f6f4ff';
+      g.fillStyle = '#f2f9f4';
       g.fillRect(0, 0, BW, BW);
       const edgeColor = (side) => TEAM[{ top: 'azul', bottom: 'verde', left: 'vermelho', right: 'laranja' }[side]].base;
       g.lineCap = 'round';
       // Fios de ancoragem: dos cantos da teia até os cantos da tela.
-      g.strokeStyle = '#e0daf7';
+      g.strokeStyle = '#d9efe1';
       g.lineWidth = 0.8;
       for (const [cx, cy, ex, ey] of [[x0, y0, 0, 0], [x1, y0, BW, 0], [x0, y1, 0, BW], [x1, y1, BW, BW]]) {
         g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo((cx + ex) / 2 + 6, (cy + ey) / 2 + 6, ex, ey); g.stroke();
@@ -509,7 +509,7 @@ class Board {
         g.stroke();
       }
       // Eixos X0 e Y0: fios retos, mais grossos e brilhantes.
-      g.strokeStyle = '#9b86ff';
+      g.strokeStyle = '#5cc28f';
       g.lineWidth = 2;
       g.beginPath(); g.moveTo(px(0), y0); g.lineTo(px(0), y1); g.moveTo(x0, py(0)); g.lineTo(x1, py(0)); g.stroke();
       // Gotinhas de orvalho (sempre nos mesmos lugares).
@@ -536,7 +536,7 @@ class Board {
           }
           g.fillStyle = '#ffffff';
           circle(g, cx, cy, 2.3); g.fill();
-          g.lineWidth = 1; g.strokeStyle = '#b3a6ee'; g.stroke();
+          g.lineWidth = 1; g.strokeStyle = '#a3d9b8'; g.stroke();
         }
       }
       // Números das coordenadas nas margens (embaixo: x; à esquerda: y).
@@ -592,7 +592,7 @@ class Board {
     // Fio de seda que a aranha solta no salto (só ao mover, não ao chegar da reserva).
     if (anim.kind === 'move') {
       g.save();
-      g.strokeStyle = '#b3a6ee';
+      g.strokeStyle = '#a3d9b8';
       g.lineWidth = 0.8;
       g.beginPath(); g.moveTo(fx, fy); g.lineTo(x, y - lift); g.stroke();
       g.restore();

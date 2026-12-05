@@ -1,9 +1,9 @@
 // Peças da PLATAFORMA (iguais em todas as telas): catálogo de jogos,
 // seletor de cor das peças e placar da sala.
-import { h } from './dom.js';
+import { h, store } from './dom.js';
 import { makeCanvas, drawPawn, PAWN_W, PAWN_H } from './gfx.js';
 import { COLOR_ORDER, COLOR_LABEL } from './colors.js';
-import { GAMES, ART_W, ART_H, capacityText } from '../games/index.js';
+import { GAMES, ART_W, ART_H, capacityText, CATEGORIES, PLAYER_FILTERS, matchesFilter } from '../games/index.js';
 import { statIcon } from './table.js';
 import { showModal } from './modal.js';
 
@@ -28,10 +28,42 @@ export function gameCard(game, { selected = false, onPick = null, note = '' } = 
   note ? h('span', { class: 'game-note' }, note) : null);
 }
 
-/** Grade com todos os jogos do catálogo. */
+const FILTER_KEY = 'pq-filtro';
+function loadFilter() {
+  try { return { cat: null, players: null, ...JSON.parse(store.get(FILTER_KEY, '{}')) }; } catch { return { cat: null, players: null }; }
+}
+
+/**
+ * Grade com os jogos do catálogo e filtros por tipo e quantidade de
+ * jogadores (lembrados neste aparelho). O jogo escolhido aparece sempre.
+ */
 export function catalog({ selectedId = null, onPick, notes = {} }) {
-  return h('div', { class: 'catalog' },
-    GAMES.map((g) => gameCard(g, { selected: g.id === selectedId, onPick, note: notes[g.id] || '' })));
+  const filter = loadFilter();
+  const grid = h('div', { class: 'catalog' });
+  const bar = h('div', { class: 'catalog-filter' });
+  const chip = (label, on, onclick) => h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick }, label);
+  const set = (key, value) => {
+    filter[key] = filter[key] === value ? null : value;
+    store.set(FILTER_KEY, JSON.stringify(filter));
+    draw();
+  };
+  function draw() {
+    bar.replaceChildren(
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Tipo de jogo' },
+        chip('Todos', !filter.cat, () => set('cat', null)),
+        CATEGORIES.map((c) => chip(c.label, filter.cat === c.id, () => set('cat', c.id)))),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Quantidade de jogadores' },
+        h('span', { class: 'chips-label' }, statIcon('jogadores'), 'Jogadores'),
+        PLAYER_FILTERS.map((f) => chip(f.label, filter.players === f.id, () => set('players', f.id)))));
+    const list = GAMES.filter((g) => g.id === selectedId || matchesFilter(g, filter));
+    grid.replaceChildren(...list.map((g) => gameCard(g, { selected: g.id === selectedId, onPick, note: notes[g.id] || '' })));
+    if (!list.length) {
+      grid.append(h('p', { class: 'muted catalog-empty' }, 'Nenhum jogo com esses filtros. ',
+        h('button', { class: 'px-btn small', onclick: () => { filter.cat = null; filter.players = null; store.set(FILTER_KEY, '{}'); draw(); } }, 'Limpar filtros')));
+    }
+  }
+  draw();
+  return h('div', { class: 'catalog-wrap' }, bar, grid);
 }
 
 /** Botões de cor; cores de outros jogadores ficam bloqueadas. */

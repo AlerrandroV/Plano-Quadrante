@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
         // A WebView ignora padding no próprio conteúdo, então ela fica dentro
         // de um contêiner, e é ele que recebe as margens de segurança.
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFFF5F3FC);
+        root.setBackgroundColor(0xFFF3F8F4);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         applySafeAreaPadding(root);

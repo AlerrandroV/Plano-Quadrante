@@ -16,7 +16,7 @@ const BW = 8 * CELL + 2 * M; // 316, igual ao tabuleiro de damas
 const MOVE_MS = 260;
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const LIGHT = '#ffffff';
-const DARK = '#c9bdfc';
+const DARK = '#b5dfc4';
 
 const ui = { board: null, sel: null, key: '', last: null };
 
@@ -51,7 +51,7 @@ export function render(root, state, ctx) {
   if (!ui.board) ui.board = new Board();
   const board = ui.board;
   const legal = myTurn ? X.legalMoves(state) : [];
-  board.update(state, flip, myTurn ? marksFor(state, legal) : [], (i) => onTap(state, ctx, legal, i));
+  board.update(state, flip, myTurn ? marksFor(state, legal) : [], (i) => onTap(state, ctx, legal, i), !!ctx.shared);
   if (state.last) board.animate(state.last);
   playSounds(state, ctx);
 
@@ -264,7 +264,8 @@ class Board {
     this.canvas.addEventListener('pointerup', (e) => this.tap(e));
   }
 
-  update(state, flip, marks, onTap) {
+  update(state, flip, marks, onTap, shared = false) {
+    this.shared = shared;
     if (state.moveSeq < this.seen) this.seen = -1; // partida nova
     if (this.seen < 0) this.seen = state.last?.seq ?? 0;
     this.state = state;
@@ -308,7 +309,7 @@ class Board {
   /** Casas, moldura e coordenadas (uma vez por orientação e escala). */
   background() {
     return layer(`xadrez-${this.flip ? 'f' : 'n'}`, BW, BW, this.canvas._scale, (g) => {
-      tableRect(g, M - 9, M - 9, 8 * CELL + 18, 8 * CELL + 18, ['#cbbcff', '#9b86ff', '#9b86ff'], 9, 8);
+      tableRect(g, M - 9, M - 9, 8 * CELL + 18, 8 * CELL + 18, ['#bfe6cf', '#5cc28f', '#5cc28f'], 9, 8);
       for (let i = 0; i < 64; i++) {
         const { x, y } = cellXY(i, this.flip);
         g.fillStyle = X.isLight(i) ? LIGHT : DARK;
@@ -319,12 +320,12 @@ class Board {
       for (let k = 0; k < 8; k++) {
         const fileSq = X.sq(this.flip ? 7 : 0, k); // fileira de baixo
         const { x: fx, y: fy } = cellXY(fileSq, this.flip);
-        g.fillStyle = X.isLight(fileSq) ? '#9b86ff' : '#ffffff';
+        g.fillStyle = X.isLight(fileSq) ? '#5cc28f' : '#ffffff';
         g.textAlign = 'right'; g.textBaseline = 'alphabetic';
         g.fillText('abcdefgh'[k], fx + CELL - 2.5, fy + CELL - 2.5);
         const rankSq = X.sq(k, this.flip ? 7 : 0); // coluna da esquerda
         const { x: rx, y: ry } = cellXY(rankSq, this.flip);
-        g.fillStyle = X.isLight(rankSq) ? '#9b86ff' : '#ffffff';
+        g.fillStyle = X.isLight(rankSq) ? '#5cc28f' : '#ffffff';
         g.textAlign = 'left'; g.textBaseline = 'top';
         g.fillText(String(k + 1), rx + 2.5, ry + 2.5);
       }
@@ -346,11 +347,11 @@ class Board {
       if (k >= 1.15) { this.anim = null; anim = null; }
     }
 
-    // Último lance: origem e destino tingidos de rosa claro.
+    // Último lance: origem e destino tingidos de amarelo-limão claro.
     if (s.last) {
       for (const i of [s.last.from, s.last.to]) {
         const { x, y } = cellXY(i, this.flip);
-        g.fillStyle = 'rgba(255,111,165,.22)';
+        g.fillStyle = 'rgba(255,232,90,.55)';
         g.fillRect(x, y, CELL, CELL);
       }
     }
@@ -382,11 +383,22 @@ class Board {
         moving.add(rookTo);
       }
     }
+    // Mesma tela em pé (celular na mesa, um jogador de cada lado): as
+    // peças pretas ficam viradas para quem está do outro lado.
+    const facing = this.shared && !this.canvas.closest('.pq')?.classList.contains('landscape');
+    const put = (x, y, type, side, opts) => {
+      if (!(facing && side === 'b')) { drawPiece(g, x, y, type, team(side), opts); return; }
+      g.save();
+      g.translate(x + CELL / 2, y + CELL / 2);
+      g.rotate(Math.PI);
+      drawPiece(g, -CELL / 2, -CELL / 2 + 1, type, team(side), opts);
+      g.restore();
+    };
     for (let i = 0; i < 64; i++) {
       const p = s.board[i];
       if (!p || moving.has(i)) continue;
       const { x, y } = cellXY(i, this.flip);
-      drawPiece(g, x, y, X.typeOf(p), team(X.sideOf(p)));
+      put(x, y, X.typeOf(p), X.sideOf(p));
     }
 
     if (anim && k < 1) {
@@ -395,7 +407,7 @@ class Board {
       // Peça capturada some enquanto a outra chega.
       if (anim.victim && k < 0.85) {
         const { x, y } = cellXY(anim.victimAt, this.flip);
-        drawPiece(g, x, y, anim.victim, team(side === 'w' ? 'b' : 'w'), { ghost: k > 0.4 });
+        put(x, y, anim.victim, side === 'w' ? 'b' : 'w', { ghost: k > 0.4 });
       }
       const slide = (from, to, type) => {
         const a = cellXY(from, this.flip);
@@ -404,7 +416,7 @@ class Board {
         const y = a.y + (b.y - a.y) * e;
         const lift = Math.sin(Math.PI * Math.min(1, k)) * 6;
         softShadow(g, x + 18.5, y + 31, 10, 2.4, 0.25);
-        drawPiece(g, x, y - lift, type, team(side), { shadow: false });
+        put(x, y - lift, type, side, { shadow: false });
       };
       if (rookFrom >= 0) slide(rookFrom, rookTo, 'r');
       slide(anim.from, anim.to, k < 0.9 ? X.typeOf(anim.piece) : (anim.promo || X.typeOf(anim.piece)));

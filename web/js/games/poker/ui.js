@@ -280,12 +280,12 @@ class Board {
 
 /** Pilha de fichas. */
 function chips(g, x, y, n) {
-  const cols = [['#f2546b', '#ffa3b0'], ['#4a8cff', '#9ec3ff'], ['#9b7bff', '#cbbcff'], ['#ffffff', '#d6d1e6'], ['#22c3c3', '#9ff0ea'], ['#ff6fa5', '#ffb8d2']];
+  const cols = [['#f2546b', '#ffa3b0'], ['#4a8cff', '#9ec3ff'], ['#4cb884', '#bfe6cf'], ['#ffffff', '#d1e6dc'], ['#22c3c3', '#9ff0ea'], ['#ff6fa5', '#ffb8d2']];
   for (let i = 0; i < n; i++) {
     const [b, l] = cols[i % cols.length];
     const yy = y + 9 - i * 2.2;
     g.beginPath(); g.ellipse(x + 6, yy + 1.2, 6, 2.4, 0, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(60,40,120,.25)'; g.fill();
+    g.fillStyle = 'rgba(20,80,50,.25)'; g.fill();
     g.beginPath(); g.ellipse(x + 6, yy, 6, 2.4, 0, 0, Math.PI * 2);
     g.fillStyle = b; g.fill();
     g.lineWidth = 0.5; g.strokeStyle = l; g.stroke();

@@ -14,7 +14,7 @@ export const SUIT_RAMP = {
   folha: ['#9be8bf', '#2ec47a', '#20a363'],
   sol: ['#fff0a0', '#f2c81f', '#c99d00'],
 };
-const WILD = ['#5a5470', '#3a3550', '#2d2840'];
+const WILD = ['#547062', '#355042', '#284034'];
 const KEYS = Object.keys(SUIT_RAMP);
 
 // ------------------------------------------------------------ naipes
@@ -150,10 +150,10 @@ function cached(key, paint) {
 /** Corpo: borda branca, miolo com gradiente e o oval inclinado. */
 function frame(g, [L, B, D]) {
   roundRect(g, 0.4, 0.4, CARD_W - 0.8, CARD_H - 0.8, 3.6);
-  g.fillStyle = '#fbfbff';
+  g.fillStyle = '#fbfefc';
   g.fill();
   g.lineWidth = 0.6;
-  g.strokeStyle = 'rgba(60,40,120,.25)';
+  g.strokeStyle = 'rgba(20,80,50,.25)';
   g.stroke();
   roundRect(g, 2.2, 2.2, CARD_W - 4.4, CARD_H - 4.4, 2.4);
   g.fillStyle = B;
@@ -221,7 +221,7 @@ function paintWild(g, plus4) {
 }
 
 function paintBack(g) {
-  frame(g, ['#b9a7ff', '#7c5cff', '#5f40e8']);
+  frame(g, ['#9fdcb8', '#1f9d63', '#17804f']);
   // Trama de linhas suaves.
   g.save();
   roundRect(g, 2.2, 2.2, CARD_W - 4.4, CARD_H - 4.4, 2.4); g.clip();

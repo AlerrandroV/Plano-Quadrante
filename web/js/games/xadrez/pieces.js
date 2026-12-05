@@ -93,8 +93,8 @@ const SHAPES = {
 /** Cores da peça: preenchimento, contorno e detalhe. */
 export function pieceColors(color) {
   const t = TEAM[color] || TEAM.branco;
-  if (color === 'preto') return { fill: '#4a4560', edge: '#2d2840', detail: '#8f89a8' };
-  if (color === 'branco') return { fill: '#ffffff', edge: '#6f6888', detail: '#b9b3cc' };
+  if (color === 'preto') return { fill: '#456052', edge: '#284034', detail: '#89a898' };
+  if (color === 'branco') return { fill: '#ffffff', edge: '#688878', detail: '#b3ccc0' };
   return { fill: t.base, edge: t.dark === t.base ? t.edge : mixDark(t.dark), detail: t.light };
 }
 function mixDark(hex) {
