@@ -120,6 +120,25 @@ export function scoreboard(scores, { title = 'Placar da sala', empty = 'Ninguém
       : h('p', { class: 'muted' }, empty));
 }
 
+/**
+ * Placar numa faixa só (para o cabeçalho no celular): peão, nome e
+ * vitórias de cada um, do primeiro ao último; rola para o lado se não
+ * couber. Sem vitórias ainda, mostra só um aviso curto.
+ */
+export function scoreStrip(scores, { title = 'Placar', onReset = null } = {}) {
+  const rows = [...scores].sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name));
+  const best = rows[0]?.wins || 0;
+  return h('div', { class: 'score-strip', role: 'group', 'aria-label': title },
+    h('span', { class: 'score-strip-label' }, statIcon('trofeu'), title),
+    rows.length
+      ? h('ol', { class: 'score-chips' }, rows.map((r) => h('li', {
+        class: 'score-chip' + (r.wins === best && best > 0 ? ' lead' : ''),
+        'aria-label': `${r.name}: ${r.wins} ${r.wins === 1 ? 'vitória' : 'vitórias'}`,
+      }, pawnBadge(r.color), h('span', { class: 'score-name' }, r.name), h('b', {}, String(r.wins)))))
+      : h('span', { class: 'muted score-empty' }, 'Ninguém venceu ainda.'),
+    rows.length && onReset ? h('button', { class: 'score-reset', 'aria-label': 'Zerar placar', onclick: onReset }, 'Zerar') : null);
+}
+
 /** Abre o placar numa janelinha (durante a partida). */
 export function openScoreboard(scores, opts) {
   showModal({ content: [scoreboard(scores, opts)], actions: [{ label: 'Fechar', primary: true }] });

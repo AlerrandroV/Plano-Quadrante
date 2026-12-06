@@ -30,6 +30,12 @@ O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
 5+). Vale no catálogo da mesma tela e no da sala Wi-Fi; o filtro fica
 lembrado no aparelho, e o jogo já escolhido na sala aparece sempre.
 
+**Tela inicial no celular:** sem cartões ("bolhas") ocupando espaço.
+- O **cabeçalho fica fixo** e traz o **placar** numa faixa (peão, nome e vitórias de cada um; rola para o lado quando há muita gente, com "Zerar" no fim). Ele continua visível enquanto você arrasta a lista de jogos.
+- No site, o botão **Baixar app** fica no cabeçalho, no lugar do selo "Mesma tela".
+- Os jogos ficam direto no fundo, em **3 colunas** (mais colunas com o celular deitado).
+- No computador, continua tudo em cartões, com o placar e o convite para baixar o app abaixo dos jogos.
+
 **Mesma tela, de pé ou deitada:**
 - **Celular em pé** (apoiado na mesa, um jogador de cada lado): o painel de cima fica de cabeça para baixo, virado para quem está do outro lado. No xadrez, as peças pretas também ficam viradas para o jogador delas.
 - **Tela deitada** (notebook, tablet na horizontal): os painéis ficam um de cada lado do tabuleiro, os dois de pé.
@@ -147,7 +153,8 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/games/xadrez/rules.js, ui.js, pieces.js (peças de xadrez em vetor)
   js/ui/gfx.js            gráficos vetoriais na resolução da tela (aranhas, peões, pedras, dados, dominó, mesas, texto)
   js/ui/table.js          "mesa" comum: grade simétrica, painéis, registro, ajuda
-  js/ui/platform.js       catálogo, seletor de cores, placar
+  js/ui/platform.js       catálogo (com filtros), seletor de cores, placar (cartão ou faixa)
+  js/ui/topbar.js         cabeçalho: cada tela pode pôr uma ação e uma faixa (placar)
   js/ui/colors.js         as 10 cores e a regra de cores únicas
   js/games/domino/rules.js, ui.js
   js/games/ultima-carta/rules.js, ui.js, cards.js (cartas em vetor), fx.js (efeitos)

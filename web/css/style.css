@@ -84,7 +84,7 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; margin: 0; line-height
 
 /* ---------------------------------------------------------------- topo */
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: grid; gap: 12px;
   padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
   background: var(--night);
   border-bottom: var(--px) solid var(--ink);
@@ -954,3 +954,67 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .chip:hover { border-color: var(--gold); }
 .chip.on { background: var(--gold); border-color: var(--gold); color: #fff; }
 .catalog-empty { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ================================================ cabeçalho com placar */
+.topbar { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+.topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.top-action .px-btn { white-space: nowrap; text-decoration: none; background: var(--gold); color: #fff; border-bottom-color: var(--gold-d); padding: 7px 12px; }
+.top-action, .top-strip { display: none; }
+
+.score-strip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.score-strip-label { display: inline-flex; align-items: center; gap: 3px; flex: none; font: 600 13px var(--title); color: var(--gold); }
+.score-strip-label .pq-icon { width: 20px; height: 20px; }
+.score-chips {
+  list-style: none; margin: 0; padding: 0 2px; display: flex; gap: 6px; flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.score-chips::-webkit-scrollbar { display: none; }
+.score-chip {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 150px;
+  padding: 2px 9px 2px 3px; border-radius: 999px; background: var(--night); font-size: 13px;
+}
+.score-chip .pq-pawn-icon { width: 22px; height: 22px; flex: none; }
+.score-chip .score-name { flex: 0 1 auto; font-weight: 700; }
+.score-chip b { font: 700 14px var(--title); color: var(--gold); }
+.score-chip.lead { background: var(--gold); color: #fff; }
+.score-chip.lead b { color: #fff; }
+.score-empty { font-size: 13px; flex: 1; }
+.score-reset {
+  flex: none; border: 0; background: none; padding: 4px 2px; cursor: pointer;
+  font: 700 12px var(--text); color: var(--fog); text-decoration: underline;
+}
+
+/* Celular (em pé ou deitado): menos "bolhas" na tela inicial. O placar e o
+   "Baixar app" vão para o cabeçalho fixo; os jogos ficam direto no fundo,
+   em 3 colunas. No computador, tudo continua em cartões. */
+@media (max-width: 700px), (max-height: 520px) {
+  .only-wide { display: none !important; }
+  .topbar.has-action .badge { display: none; }
+  .top-action { display: block; }
+  .top-strip { display: block; }
+  body:has(.home) .topbar { display: grid; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 8px; }
+  main:has(.home) { justify-content: flex-start; padding-top: 10px; }
+  main:has(.home) > :first-child, main:has(.home) > :last-child { margin-top: 0; margin-bottom: 0; }
+  .card.home { background: none; box-shadow: none; padding: 0; margin: 0; gap: 10px; border-radius: 0; }
+  .card.home > h2 { display: none; }
+  .home .catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .home .game-card { margin: 0; padding: 6px 4px 8px; gap: 3px; border-radius: 16px; min-width: 0; }
+  .home .game-art { width: 100%; height: auto; aspect-ratio: 128 / 80; border-radius: 10px; }
+  .home .game-name { font-size: 13px; line-height: 1.15; }
+  .home .game-cap { font-size: 11.5px; }
+  .home .game-note { font-size: 11px; }
+  .home .catalog-filter { gap: 6px; }
+  .home .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .home .chips::-webkit-scrollbar { display: none; }
+  .home .chip { font-size: 13px; padding: 4px 11px; min-height: 32px; flex: none; }
+}
+/* Celular deitado: mais colunas, o cabeçalho com o placar numa linha só. */
+@media (max-height: 520px) and (min-width: 701px) {
+  .home .catalog { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  main:has(.home) { max-width: 980px; }
+  body:has(.home) .topbar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+  body:has(.home) .topbar .topbar-row { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  body:has(.home) .topbar .top-strip { grid-column: 1; grid-row: 1; min-width: 0; }
+  body:has(.home) .topbar .topbar-row h1 { display: none; }
+  .home .catalog-filter { flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
+}
