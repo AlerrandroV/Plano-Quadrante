@@ -1,14 +1,14 @@
 // Peças da PLATAFORMA (iguais em todas as telas): catálogo de jogos,
 // seletor de cor das peças e placar da sala.
-import { h } from './dom.js';
-import { hiCanvas, pixelCanvas, drawPawn, PAWN_W, PAWN_H } from './pixel.js';
+import { h, store } from './dom.js';
+import { makeCanvas, drawPawn, PAWN_W, PAWN_H } from './gfx.js';
 import { COLOR_ORDER, COLOR_LABEL } from './colors.js';
-import { GAMES, ART_W, ART_H, capacityText } from '../games/index.js';
+import { GAMES, ART_W, ART_H, capacityText, CATEGORIES, PLAYER_FILTERS, matchesFilter } from '../games/index.js';
 import { statIcon } from './table.js';
 import { showModal } from './modal.js';
 
 export function gameArt(game, cls = 'game-art') {
-  const c = hiCanvas(ART_W, ART_H, cls);
+  const c = makeCanvas(ART_W, ART_H, cls);
   game.art(c.getContext('2d'));
   return c;
 }
@@ -28,10 +28,42 @@ export function gameCard(game, { selected = false, onPick = null, note = '' } = 
   note ? h('span', { class: 'game-note' }, note) : null);
 }
 
-/** Grade com todos os jogos do catálogo. */
+const FILTER_KEY = 'pq-filtro';
+function loadFilter() {
+  try { return { cat: null, players: null, ...JSON.parse(store.get(FILTER_KEY, '{}')) }; } catch { return { cat: null, players: null }; }
+}
+
+/**
+ * Grade com os jogos do catálogo e filtros por tipo e quantidade de
+ * jogadores (lembrados neste aparelho). O jogo escolhido aparece sempre.
+ */
 export function catalog({ selectedId = null, onPick, notes = {} }) {
-  return h('div', { class: 'catalog' },
-    GAMES.map((g) => gameCard(g, { selected: g.id === selectedId, onPick, note: notes[g.id] || '' })));
+  const filter = loadFilter();
+  const grid = h('div', { class: 'catalog' });
+  const bar = h('div', { class: 'catalog-filter' });
+  const chip = (label, on, onclick) => h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick }, label);
+  const set = (key, value) => {
+    filter[key] = filter[key] === value ? null : value;
+    store.set(FILTER_KEY, JSON.stringify(filter));
+    draw();
+  };
+  function draw() {
+    bar.replaceChildren(
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Tipo de jogo' },
+        chip('Todos', !filter.cat, () => set('cat', null)),
+        CATEGORIES.map((c) => chip(c.label, filter.cat === c.id, () => set('cat', c.id)))),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Quantidade de jogadores' },
+        h('span', { class: 'chips-label' }, statIcon('jogadores'), 'Jogadores'),
+        PLAYER_FILTERS.map((f) => chip(f.label, filter.players === f.id, () => set('players', f.id)))));
+    const list = GAMES.filter((g) => g.id === selectedId || matchesFilter(g, filter));
+    grid.replaceChildren(...list.map((g) => gameCard(g, { selected: g.id === selectedId, onPick, note: notes[g.id] || '' })));
+    if (!list.length) {
+      grid.append(h('p', { class: 'muted catalog-empty' }, 'Nenhum jogo com esses filtros. ',
+        h('button', { class: 'px-btn small', onclick: () => { filter.cat = null; filter.players = null; store.set(FILTER_KEY, '{}'); draw(); } }, 'Limpar filtros')));
+    }
+  }
+  draw();
+  return h('div', { class: 'catalog-wrap' }, bar, grid);
 }
 
 /** Botões de cor; cores de outros jogadores ficam bloqueadas. */
@@ -39,7 +71,7 @@ export function colorPicker({ value, taken = [], onPick, label = 'Cor das peças
   return h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': label },
     COLOR_ORDER.map((c) => {
       const busy = taken.includes(c) && c !== value;
-      const icon = pixelCanvas(PAWN_W, PAWN_H, 'swatch-pawn');
+      const icon = makeCanvas(PAWN_W, PAWN_H, 'swatch-pawn');
       drawPawn(icon.getContext('2d'), 0, 0, c, { ghost: busy });
       return h('button', {
         class: `swatch team-${c}` + (c === value ? ' on' : ''),
@@ -66,7 +98,7 @@ export function colorButton({ value, taken = [], onPick, label = 'Cor das peças
 }
 
 export function pawnBadge(color) {
-  const c = pixelCanvas(PAWN_W, PAWN_H, 'pq-pawn-icon');
+  const c = makeCanvas(PAWN_W, PAWN_H, 'pq-pawn-icon');
   drawPawn(c.getContext('2d'), 0, 0, color);
   return c;
 }
@@ -86,6 +118,25 @@ export function scoreboard(scores, { title = 'Placar da sala', empty = 'Ninguém
         h('span', { class: 'score-name' }, r.name),
         h('span', { class: 'score-wins', 'aria-label': `${r.wins} vitórias` }, statIcon('trofeu'), String(r.wins)))))
       : h('p', { class: 'muted' }, empty));
+}
+
+/**
+ * Placar numa faixa só (para o cabeçalho no celular): peão, nome e
+ * vitórias de cada um, do primeiro ao último; rola para o lado se não
+ * couber. Sem vitórias ainda, mostra só um aviso curto.
+ */
+export function scoreStrip(scores, { title = 'Placar', onReset = null } = {}) {
+  const rows = [...scores].sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name));
+  const best = rows[0]?.wins || 0;
+  return h('div', { class: 'score-strip', role: 'group', 'aria-label': title },
+    h('span', { class: 'score-strip-label' }, statIcon('trofeu'), title),
+    rows.length
+      ? h('ol', { class: 'score-chips' }, rows.map((r) => h('li', {
+        class: 'score-chip' + (r.wins === best && best > 0 ? ' lead' : ''),
+        'aria-label': `${r.name}: ${r.wins} ${r.wins === 1 ? 'vitória' : 'vitórias'}`,
+      }, pawnBadge(r.color), h('span', { class: 'score-name' }, r.name), h('b', {}, String(r.wins)))))
+      : h('span', { class: 'muted score-empty' }, 'Ninguém venceu ainda.'),
+    rows.length && onReset ? h('button', { class: 'score-reset', 'aria-label': 'Zerar placar', onclick: onReset }, 'Zerar') : null);
 }
 
 /** Abre o placar numa janelinha (durante a partida). */
@@ -144,7 +195,7 @@ export function optionsPicker(game, value = {}, onChange = null) {
     const cur = val(o);
     const choice = o.choices.find((c) => c.id === cur);
     const buttons = {};
-    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': o.label },
+    const seg = h('div', { class: 'seg' + (o.choices.length > 4 ? ' wrap' : ''), role: 'group', 'aria-label': o.label },
       h('span', { class: 'seg-label' }, o.label),
       o.choices.map((c) => (buttons[c.id] = h('button', {
         class: 'px-btn' + (c.id === cur ? ' primary' : ''), 'aria-pressed': String(c.id === cur),
@@ -170,7 +221,7 @@ function openFlags(o, value, onDone) {
     class: 'px-btn flag' + (on.has(c.id) ? ' primary' : ''), type: 'button', 'aria-pressed': String(on.has(c.id)),
     disabled: !onDone,
     onclick: () => { if (on.has(c.id)) on.delete(c.id); else on.add(c.id); draw(); },
-  }, h('span', { class: 'flag-box' }, on.has(c.id) ? 'X' : ''), h('span', { class: 'flag-text' }, h('b', {}, c.label), c.hint ? h('small', {}, c.hint) : null))));
+  }, h('span', { class: 'flag-box' }, on.has(c.id) ? '✓' : ''), h('span', { class: 'flag-text' }, h('b', {}, c.label), c.hint ? h('small', {}, c.hint) : null))));
   draw();
   showModal({
     title: o.label,

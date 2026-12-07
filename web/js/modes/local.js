@@ -6,7 +6,8 @@ import { apkDownloadUrl } from '../env.js';
 import { leaveFocus, menuButton } from '../ui/fullscreen.js';
 import { ask } from '../ui/modal.js';
 import { capacityText, GAMES, defaultOptions } from '../games/index.js';
-import { catalog, colorButton, gameArt, scoreboard, openScoreboard, recordResult, optionsPicker } from '../ui/platform.js';
+import { catalog, colorButton, gameArt, scoreboard, scoreStrip, openScoreboard, recordResult, optionsPicker } from '../ui/platform.js';
+import { setTopbar } from '../ui/topbar.js';
 import { COLOR_LABEL, firstFree } from '../ui/colors.js';
 import { BOT_LEVELS, levelLabel, hasBot } from '../bots/index.js';
 import { botDriver } from '../bots/driver.js';
@@ -21,26 +22,39 @@ export function startLocal(root, { inApp = false, onExit = null } = {}) {
   const scores = loadScores();
   const prefs = loadJSON(SETUP_KEY, {}); // { [gameId]: { count, seats: [{ name, color }] } }
 
+  const exit = onExit ? () => { setTopbar(); onExit(); } : null;
+  const resetScores = async () => {
+    if (await ask('Zerar o placar desta mesa?')) { scores.clear(); saveScores(scores); catalogScreen(); }
+  };
+
   function catalogScreen() {
     leaveFocus();
     const rows = [...scores.values()];
+    // No celular, o placar e o "Baixar app" moram no cabeçalho (fixo); no
+    // computador, continuam em cartões abaixo dos jogos.
+    const { apk } = apkDownloadUrl();
+    setTopbar({
+      action: inApp ? null : h('a', { class: 'px-btn primary small', href: apk, download: '' }, 'Baixar app'),
+      strip: scoreStrip(rows, { title: 'Placar', onReset: resetScores }),
+    });
     mount(root,
-      onExit ? h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small', onclick: onExit }, '< Menu')) : null,
-      h('section', { class: 'card' },
+      exit ? h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small', onclick: exit }, '< Menu')) : null,
+      h('section', { class: 'card home' },
         h('h2', {}, 'Escolha o jogo'),
         catalog({
           onPick: (g) => setupScreen(g),
           // Jogos de mão escondida: aqui, só você contra robôs.
           notes: Object.fromEntries(GAMES.filter((g) => g.noSharedScreen).map((g) => [g.id, 'Você x robôs'])),
         })),
-      rows.length ? h('div', { class: 'score-wrap' },
+      rows.length ? h('div', { class: 'score-wrap only-wide' },
         scoreboard(rows, { title: 'Placar desta mesa' }),
-        h('button', { class: 'px-btn small', onclick: async () => { if (await ask('Zerar o placar desta mesa?')) { scores.clear(); saveScores(scores); catalogScreen(); } } }, 'Zerar placar')) : null,
+        h('button', { class: 'px-btn small', onclick: resetScores }, 'Zerar placar')) : null,
       inApp ? null : apkBanner());
   }
 
   function setupScreen(game) {
     leaveFocus();
+    setTopbar();
     const { minPlayers: min, maxPlayers: max } = game.meta;
     const pref = prefs[game.id] || {};
     let count = Math.min(max, Math.max(min, pref.count || min));
@@ -212,7 +226,7 @@ function saveScores(scores) {
 
 function apkBanner() {
   const { apk, releases } = apkDownloadUrl();
-  return h('aside', { class: 'card apk-banner' },
+  return h('aside', { class: 'card apk-banner only-wide' },
     h('p', {},
       h('strong', { class: 'gold' }, 'Cada um no seu celular? '),
       'Só quem cria a sala instala o app; os amigos entram pelo navegador, no mesmo Wi-Fi. ',

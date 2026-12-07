@@ -1,6 +1,7 @@
 // ===================================================================
-//  DAMAS — regras brasileiras (damas olímpicas, tabuleiro 8x8)
+//  DAMAS — regras de vários países (opção "regras")
 //
+//  Brasileira (padrão; damas olímpicas, 8x8):
 //  - 12 pedras para cada lado, nas casas escuras; a casa a1 é escura.
 //  - As BRANCAS começam.
 //  - Pedra anda 1 casa na diagonal para frente; captura para frente e
@@ -11,27 +12,64 @@
 //    que captura mais peças (pedra e dama valem o mesmo).
 //  - Num lance com várias capturas, as peças só saem do tabuleiro no fim,
 //    e nenhuma peça pode ser saltada duas vezes.
-//  - A pedra só vira dama se TERMINAR o lance na última fileira; se passar
-//    por ela no meio de uma captura, continua pedra.
+//  - A pedra só vira dama se TERMINAR o lance na última fileira.
 //  - Perde quem fica sem peças ou sem lances. Empate: 20 lances seguidos
-//    de cada lado só com damas, sem captura (regra da CBD), ou acordo.
+//    de cada lado só com damas, sem captura, ou acordo.
 //
-//  Casas: índice r*8 + c, com r = 0 a fileira das brancas e c = 0 a coluna "a".
+//  Outras regras (mudam só o que está indicado):
+//  - Internacional (FMJD): tabuleiro 10x10, 20 pedras para cada lado.
+//  - Americana / inglesa (checkers): pedra só captura para frente; dama
+//    anda e captura só uma casa (não é voadora); captura obrigatória mas
+//    de livre escolha (sem lei da maioria). (Lá, as peças escuras começam;
+//    aqui cada um escolhe a cor, então quem começa é o primeiro jogador.)
+//  - Russa: captura de livre escolha; a pedra que chega à última fileira
+//    no meio de uma captura vira dama na hora e continua capturando como dama.
+//  - Espanhola / portuguesa: pedra só captura para frente; lei da maioria.
+//
+//  Casas: índice r*n + c, com r = 0 a fileira das brancas e c = 0 a coluna "a".
 // ===================================================================
 import { assignColors } from '../../ui/colors.js';
 
 export const meta = { id: 'damas', name: 'Damas', minPlayers: 2, maxPlayers: 2 };
 
-export const N = 8;
+export const VARIANTS = {
+  brasileira: { label: 'Brasileira', n: 8, rows: 3, back: true, flying: true, majority: true, first: 'w', midPromo: false },
+  internacional: { label: 'Internacional', n: 10, rows: 4, back: true, flying: true, majority: true, first: 'w', midPromo: false },
+  americana: { label: 'Americana', n: 8, rows: 3, back: false, flying: false, majority: false, first: 'w', midPromo: false },
+  russa: { label: 'Russa', n: 8, rows: 3, back: true, flying: true, majority: false, first: 'w', midPromo: true },
+  espanhola: { label: 'Espanhola', n: 8, rows: 3, back: false, flying: true, majority: true, first: 'w', midPromo: false },
+};
+
+export const OPTIONS = [
+  {
+    id: 'regras', label: 'Regras',
+    choices: [
+      { id: 'brasileira', label: 'Brasil', hint: '8x8; pedra captura para trás; dama voadora; lei da maioria.' },
+      { id: 'internacional', label: 'Internac.', hint: '10x10, 20 pedras; dama voadora; lei da maioria.' },
+      { id: 'americana', label: 'EUA', hint: 'Pedra só captura para frente; dama anda 1 casa; captura livre.' },
+      { id: 'russa', label: 'Rússia', hint: 'Dama voadora; captura livre; vira dama no meio da captura.' },
+      { id: 'espanhola', label: 'Espanha', hint: 'Pedra só captura para frente; dama voadora; lei da maioria.' },
+    ],
+    default: 'brasileira',
+  },
+];
+
+export const N = 8; // tamanho padrão (brasileira)
 const DIRS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 const DRAW_PLIES = 40; // 20 lances de cada lado
 
-export const sq = (r, c) => r * N + c;
-export const rowOf = (i) => Math.floor(i / N);
-export const colOf = (i) => i % N;
-export const isDark = (i) => (rowOf(i) + colOf(i)) % 2 === 0;
-const inside = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
-export const name = (i) => 'abcdefgh'[colOf(i)] + (rowOf(i) + 1);
+/** Tamanho do tabuleiro da partida. */
+export const size = (state) => state?.n || N;
+export const rulesOf = (state) => VARIANTS[state?.variant] || VARIANTS.brasileira;
+// Só 8 ou 10 valem como tamanho (assim, usar estas funções em .map() não
+// confunde o índice do array com o tamanho do tabuleiro).
+const nn = (n) => (n === 10 ? 10 : N);
+export const sq = (r, c, n = N) => r * nn(n) + c;
+export const rowOf = (i, n = N) => Math.floor(i / nn(n));
+export const colOf = (i, n = N) => i % nn(n);
+export const isDark = (i, n = N) => (rowOf(i, n) + colOf(i, n)) % 2 === 0;
+const inside = (r, c, n) => r >= 0 && r < n && c >= 0 && c < n;
+export const name = (i, n = N) => 'abcdefghij'[colOf(i, n)] + (rowOf(i, n) + 1);
 
 const clone = (s) => JSON.parse(JSON.stringify(s));
 function log(s, text) { s.log = [...s.log.slice(-5), text]; }
@@ -42,20 +80,28 @@ export function defaultColors() {
   return ['branco', 'preto'];
 }
 
-/** players[0] joga com as brancas (começa); players[1] com as pretas. */
-export function setup(list) {
-  const players = assignColors(list.slice(0, 2), defaultColors())
-    .map((p, i) => ({ id: p.id, name: p.name, color: p.color, side: i === 0 ? 'w' : 'b' }));
-  const board = Array(N * N).fill(null);
-  for (let i = 0; i < N * N; i++) {
-    if (!isDark(i)) continue;
-    if (rowOf(i) <= 2) board[i] = { s: 'w', k: false };
-    else if (rowOf(i) >= 5) board[i] = { s: 'b', k: false };
+/**
+ * players[0] começa: com as brancas (ou com as pretas, nas regras
+ * americanas, em que as pretas começam); players[1] fica com o outro lado.
+ */
+export function setup(list, opts = {}) {
+  const variant = VARIANTS[opts.regras] ? opts.regras : 'brasileira';
+  const R = VARIANTS[variant];
+  const n = R.n;
+  const firstSide = R.first;
+  const players = assignColors(list.slice(0, 2), firstSide === 'w' ? ['branco', 'preto'] : ['preto', 'branco'])
+    .map((p, i) => ({ id: p.id, name: p.name, color: p.color, side: (i === 0) === (firstSide === 'w') ? 'w' : 'b' }));
+  const board = Array(n * n).fill(null);
+  for (let i = 0; i < n * n; i++) {
+    if (!isDark(i, n)) continue;
+    if (rowOf(i, n) < R.rows) board[i] = { s: 'w', k: false };
+    else if (rowOf(i, n) >= n - R.rows) board[i] = { s: 'b', k: false };
   }
   const s = {
+    variant, n, opts: { regras: variant },
     players,
     board,
-    turn: 'w',
+    turn: firstSide,
     phase: 'play',     // play | over
     winner: null,      // índice em players, ou null (empate)
     endReason: '',
@@ -65,7 +111,7 @@ export function setup(list) {
     moveSeq: 0,
     log: [],
   };
-  log(s, `${players[0].name} começa com as brancas.`);
+  log(s, `Regras: ${R.label}. ${players[0].name} começa com as ${firstSide === 'w' ? 'brancas' : 'pretas'}.`);
   return s;
 }
 
@@ -102,31 +148,35 @@ export function outcome(state) {
  */
 export function legalMoves(state, side = state.turn) {
   const { board } = state;
+  const n = size(state);
+  const R = rulesOf(state);
   let captures = [];
-  for (let i = 0; i < N * N; i++) {
+  for (let i = 0; i < n * n; i++) {
     const p = board[i];
-    if (p && p.s === side) captures.push(...captureSequences(board, i, p));
+    if (p && p.s === side) captures.push(...captureSequences(board, i, p, n, R));
   }
   if (captures.length) {
+    if (!R.majority) return captures; // captura obrigatória, mas de livre escolha
     const max = Math.max(...captures.map((m) => m.captures.length));
     return captures.filter((m) => m.captures.length === max);
   }
   const moves = [];
-  for (let i = 0; i < N * N; i++) {
+  for (let i = 0; i < n * n; i++) {
     const p = board[i];
     if (!p || p.s !== side) continue;
-    const r = rowOf(i);
-    const c = colOf(i);
+    const r = rowOf(i, n);
+    const c = colOf(i, n);
     for (const [dr, dc] of DIRS) {
       if (!p.k) {
         const fwd = p.s === 'w' ? 1 : -1;
         if (dr !== fwd) continue;
-        if (inside(r + dr, c + dc) && !board[sq(r + dr, c + dc)]) moves.push({ from: i, path: [sq(r + dr, c + dc)], captures: [] });
+        if (inside(r + dr, c + dc, n) && !board[sq(r + dr, c + dc, n)]) moves.push({ from: i, path: [sq(r + dr, c + dc, n)], captures: [] });
       } else {
         let rr = r + dr;
         let cc = c + dc;
-        while (inside(rr, cc) && !board[sq(rr, cc)]) {
-          moves.push({ from: i, path: [sq(rr, cc)], captures: [] });
+        while (inside(rr, cc, n) && !board[sq(rr, cc, n)]) {
+          moves.push({ from: i, path: [sq(rr, cc, n)], captures: [] });
+          if (!R.flying) break; // dama curta: uma casa só
           rr += dr; cc += dc;
         }
       }
@@ -135,44 +185,60 @@ export function legalMoves(state, side = state.turn) {
   return moves;
 }
 
-function captureSequences(board, from, piece) {
+function captureSequences(board, from, piece, n, R) {
   const out = [];
+  const lastRow = piece.s === 'w' ? n - 1 : 0;
   // `taken`: peças já capturadas neste lance (continuam no tabuleiro até o fim,
-  // bloqueiam a passagem e não podem ser saltadas de novo).
-  const walk = (pos, path, taken) => {
+  // bloqueiam a passagem e não podem ser saltadas de novo). `king`: a peça já
+  // é dama (ou virou dama no meio da captura, na regra russa).
+  const walk = (pos, path, taken, king, promo) => {
     let extended = false;
-    const r = rowOf(pos);
-    const c = colOf(pos);
+    const r = rowOf(pos, n);
+    const c = colOf(pos, n);
+    const free = (i) => !board[i] || i === from;
     for (const [dr, dc] of DIRS) {
-      if (!piece.k) {
+      if (!king) {
+        const fwd = piece.s === 'w' ? 1 : -1;
+        if (!R.back && dr !== fwd) continue; // pedra só captura para frente
         const mr = r + dr; const mc = c + dc;
         const lr = r + 2 * dr; const lc = c + 2 * dc;
-        if (!inside(lr, lc)) continue;
-        const mid = sq(mr, mc); const land = sq(lr, lc);
+        if (!inside(lr, lc, n)) continue;
+        const mid = sq(mr, mc, n); const land = sq(lr, lc, n);
         const mp = board[mid];
         if (!mp || mp.s === piece.s || taken.includes(mid)) continue;
-        if (board[land] && land !== from) continue;
+        if (!free(land)) continue;
         extended = true;
-        walk(land, [...path, land], [...taken, mid]);
+        const becomes = R.midPromo && rowOf(land, n) === lastRow;
+        walk(land, [...path, land], [...taken, mid], becomes, promo || becomes);
+      } else if (!R.flying) {
+        // Dama curta: salta só a peça vizinha.
+        const mr = r + dr; const mc = c + dc;
+        const lr = r + 2 * dr; const lc = c + 2 * dc;
+        if (!inside(lr, lc, n)) continue;
+        const mid = sq(mr, mc, n); const land = sq(lr, lc, n);
+        const mp = board[mid];
+        if (!mp || mp.s === piece.s || taken.includes(mid) || !free(land)) continue;
+        extended = true;
+        walk(land, [...path, land], [...taken, mid], true, promo);
       } else {
         let rr = r + dr; let cc = c + dc;
-        while (inside(rr, cc) && (!board[sq(rr, cc)] || sq(rr, cc) === from)) { rr += dr; cc += dc; }
-        if (!inside(rr, cc)) continue;
-        const mid = sq(rr, cc);
+        while (inside(rr, cc, n) && free(sq(rr, cc, n))) { rr += dr; cc += dc; }
+        if (!inside(rr, cc, n)) continue;
+        const mid = sq(rr, cc, n);
         const mp = board[mid];
         if (mp.s === piece.s || taken.includes(mid)) continue;
         rr += dr; cc += dc;
-        while (inside(rr, cc) && (!board[sq(rr, cc)] || sq(rr, cc) === from)) {
-          const land = sq(rr, cc);
+        while (inside(rr, cc, n) && free(sq(rr, cc, n))) {
+          const land = sq(rr, cc, n);
           extended = true;
-          walk(land, [...path, land], [...taken, mid]);
+          walk(land, [...path, land], [...taken, mid], true, promo);
           rr += dr; cc += dc;
         }
       }
     }
-    if (!extended && taken.length) out.push({ from, path, captures: taken });
+    if (!extended && taken.length) out.push(promo ? { from, path, captures: taken, promoted: true } : { from, path, captures: taken });
   };
-  walk(from, [], []);
+  walk(from, [], [], piece.k, false);
   return out;
 }
 
@@ -188,7 +254,7 @@ export function act(prev, playerId, action) {
   if (action.type === 'restart') {
     if (prev.phase !== 'over') return null;
     // Nova partida trocando os lados: quem jogou de pretas agora começa.
-    return setup([prev.players[1], prev.players[0]]);
+    return setup([prev.players[1], prev.players[0]], prev.opts);
   }
   if (prev.phase === 'over') return null;
   const s = clone(prev);
@@ -227,14 +293,15 @@ export function act(prev, playerId, action) {
       s.board[mv.from] = null;
       for (const cap of mv.captures) s.board[cap] = null;
       const to = mv.path[mv.path.length - 1];
-      const lastRow = piece.s === 'w' ? N - 1 : 0;
-      const promoted = !piece.k && rowOf(to) === lastRow;
+      const n = size(s);
+      const lastRow = piece.s === 'w' ? n - 1 : 0;
+      const promoted = !piece.k && (rowOf(to, n) === lastRow || !!mv.promoted);
       s.board[to] = { s: piece.s, k: piece.k || promoted };
       s.last = { from: mv.from, path: mv.path, captures: mv.captures, side: piece.s, king: wasKing, seq: ++s.moveSeq };
       s.drawOffer = null;
       s.quiet = wasKing && !mv.captures.length ? s.quiet + 1 : 0;
       const sep = mv.captures.length ? 'x' : '-';
-      log(s, `${player.name}: ${[mv.from, ...mv.path].map(name).join(sep)}`
+      log(s, `${player.name}: ${[mv.from, ...mv.path].map((i) => name(i, n)).join(sep)}`
         + (mv.captures.length ? ` (capturou ${mv.captures.length})` : '') + (promoted ? ' e virou dama!' : ''));
       s.turn = s.turn === 'w' ? 'b' : 'w';
 

@@ -1,7 +1,7 @@
 // Interface do Poker (Texas Hold'em), na mesma "mesa" dos outros jogos.
 // Cada um vê só as próprias cartas; no showdown, as de quem chegou até o fim.
 import { h } from '../../ui/dom.js';
-import { hiCanvas, PAL, pixelCanvas, drawText, textWidth } from '../../ui/pixel.js';
+import { makeCanvas, PAL, drawText, textWidth, layer, tableOval } from '../../ui/gfx.js';
 import { tableLayout, fitTable, setTurnColor, playerPanel, spectatorPanel, btn, logBar } from '../../ui/table.js';
 import { sfx } from '../../ui/sound.js';
 import { drawCard52, drawSlot, felt, CW, CH, RANK_LABEL } from '../../ui/cards52.js';
@@ -87,7 +87,7 @@ function miniCards(state, i) {
   if (!p.hole.length || p.out) return null;
   const wrap = h('span', { class: 'pk-hole' + (p.folded ? ' folded' : '') });
   for (const c of p.hole) {
-    const cv = hiCanvas(CW, CH, 'pk-mini');
+    const cv = makeCanvas(CW, CH, 'pk-mini');
     drawCard52(cv.getContext('2d'), 0, 0, c, { back: c < 0 });
     wrap.append(cv);
   }
@@ -109,7 +109,7 @@ function panel(state, i, { controls = null, me = false, rested = false } = {}) {
   const stats = [{ icon: 'fichas', label: 'Fichas', value: p.chips }];
   if (p.bet > 0) stats.push({ icon: 'aposta', label: 'Aposta nesta rodada', value: p.bet });
   const el = playerPanel({
-    color: p.color, name: p.name, me, controls, tags, stats, out: p.out || (p.folded && state.phase === 'bet'),
+    color: p.color, name: p.name, me, controls, tags, stats, bare: me, out: p.out || (p.folded && state.phase === 'bet'),
     turn: state.phase === 'bet' && state.turn === i,
   });
   if (!me) {
@@ -193,7 +193,7 @@ function controlsPanel(state, ctx, meIdx, myTurn) {
 
   const hole = me && me.hole.length ? h('div', { class: 'pk-myhand' },
     h('div', { class: 'pk-mycards' }, me.hole.map((c) => {
-      const cv = hiCanvas(CW + 4, CH + 4, 'pk-card');
+      const cv = makeCanvas(CW + 4, CH + 4, 'pk-card');
       const best = state.phase === 'showdown' && state.results.hands?.[meIdx]?.best;
       drawCard52(cv.getContext('2d'), 2, 2, c, { back: c < 0, glow: best && best.includes(c) ? PAL.gold : null, dim: me.folded });
       return cv;
@@ -213,7 +213,7 @@ const ROW_X = Math.round((SIZE - (5 * CW + 4 * 3)) / 2);
 
 class Board {
   constructor() {
-    this.canvas = hiCanvas(SIZE, SIZE, 'pq-board');
+    this.canvas = makeCanvas(SIZE, SIZE, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Mesa do poker');
     this.g = this.canvas.getContext('2d');
@@ -249,14 +249,15 @@ class Board {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.drawImage(background(), 0, 0);
+    g.clearRect(0, 0, SIZE, SIZE);
+    g.drawImage(background(this.canvas._scale), 0, 0, SIZE, SIZE);
     // Pote: pilha de fichas e o valor.
     const total = R.pot(s);
     const label = String(total);
     const w = textWidth(label, 2) + 16;
     const px = Math.round(SIZE / 2 - w / 2);
     chips(g, px, 46, Math.min(7, 3 + Math.floor(total / 300)));
-    drawText(g, label, px + 16, 44, PAL.gold, PAL.ink, 2);
+    drawText(g, label, px + 16, 44, '#ffffff', 'rgba(0,0,0,.18)', 2);
 
     // Mesa: 5 lugares; cartas novas escorregam.
     const best = s.phase === 'showdown' && s.results?.pots?.[0] && s.results.hands?.[s.results.pots[0].winners[0]]?.best;
@@ -273,51 +274,28 @@ class Board {
     // Blinds embaixo: ficha pequena e grande.
     const [small, big] = R.BLINDS[Math.min(s.level, R.BLINDS.length - 1)];
     const txt = `${small}-${big}`;
-    drawText(g, txt, Math.round(SIZE / 2 - textWidth(txt) / 2), ROW_Y + CH + 14, PAL.fog, PAL.ink);
+    drawText(g, txt, Math.round(SIZE / 2 - textWidth(txt) / 2), ROW_Y + CH + 14, 'rgba(255,255,255,.85)', null);
   }
 }
 
-/** Pilha de fichas (pixel art). */
+/** Pilha de fichas. */
 function chips(g, x, y, n) {
-  const cols = [['#d8344f', '#ff8293'], ['#3b6fd9', '#73b7ff'], ['#f2b84b', '#fff3a0'], ['#38b764', '#a7f070'], ['#e4e8ee', '#ffffff'], ['#7e4fd6', '#c79bff']];
+  const cols = [['#f2546b', '#ffa3b0'], ['#4a8cff', '#9ec3ff'], ['#4cb884', '#bfe6cf'], ['#ffffff', '#d1e6dc'], ['#22c3c3', '#9ff0ea'], ['#ff6fa5', '#ffb8d2']];
   for (let i = 0; i < n; i++) {
     const [b, l] = cols[i % cols.length];
-    const yy = y + 8 - i * 2;
-    g.fillStyle = PAL.ink; g.fillRect(x, yy - 1, 12, 5);
-    g.fillStyle = b; g.fillRect(x + 1, yy, 10, 3);
-    g.fillStyle = l; g.fillRect(x + 1, yy, 10, 1);
-    g.fillStyle = PAL.white; g.fillRect(x + 3, yy + 1, 2, 1); g.fillRect(x + 7, yy + 1, 2, 1);
+    const yy = y + 9 - i * 2.2;
+    g.beginPath(); g.ellipse(x + 6, yy + 1.2, 6, 2.4, 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(20,80,50,.25)'; g.fill();
+    g.beginPath(); g.ellipse(x + 6, yy, 6, 2.4, 0, 0, Math.PI * 2);
+    g.fillStyle = b; g.fill();
+    g.lineWidth = 0.5; g.strokeStyle = l; g.stroke();
+    g.setLineDash([1.2, 1.6]); g.strokeStyle = '#fff';
+    g.beginPath(); g.ellipse(x + 6, yy, 4.2, 1.5, 0, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([]);
   }
 }
 
-let bg = null;
-function background() {
-  if (bg) return bg;
-  bg = document.createElement('canvas');
-  bg.width = SIZE;
-  bg.height = SIZE;
-  const g = bg.getContext('2d');
-  g.fillStyle = PAL.ink; g.fillRect(0, 0, SIZE, SIZE);
-  const tmp = document.createElement('canvas');
-  tmp.width = SIZE; tmp.height = SIZE;
-  felt(tmp.getContext('2d'), SIZE, SIZE, '#1f5a44', '#194a38');
-  const feltG = tmp.getContext('2d');
-  const data = feltG.getImageData(0, 0, SIZE, SIZE).data;
-  // Mesa oval com borda acolchoada.
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const dx = (x + 0.5 - SIZE / 2) / 96;
-      const dy = (y + 0.5 - SIZE / 2) / 80;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      if (d > 1) continue;
-      if (d > 0.9) g.fillStyle = d > 0.97 ? '#2a160c' : d > 0.93 ? '#6e3a22' : '#8a4e2e';
-      else {
-        const k = (y * SIZE + x) * 4;
-        g.fillStyle = `rgb(${data[k]},${data[k + 1]},${data[k + 2]})`;
-        if (d > 0.87) g.fillStyle = '#163f30';
-      }
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-  return bg;
+/** Fundo: mesa oval de feltro com borda de madeira. */
+function background(scale) {
+  return layer('poker-table', SIZE, SIZE, scale, (g) => tableOval(g, SIZE / 2, SIZE / 2, 97, 82, ['#8fe3bd', '#36b97f', '#279c69']));
 }

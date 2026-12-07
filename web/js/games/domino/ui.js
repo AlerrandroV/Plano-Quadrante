@@ -1,7 +1,7 @@
 // Interface do Dominó (pixel art), na mesma "mesa" dos outros jogos.
 // Sem modo de mesma tela: cada um vê só a própria mão.
 import { h } from '../../ui/dom.js';
-import { PAL, pixelCanvas, drawTile, TILE_W, TILE_L } from '../../ui/pixel.js';
+import { PAL, makeCanvas, drawTile, layer, tableRect, roundRect, resizeUnits, TILE_W, TILE_L } from '../../ui/gfx.js';
 import {
   tableLayout, fitTable, setTurnColor, playerPanel, spectatorPanel, btn, logBar,
 } from '../../ui/table.js';
@@ -11,7 +11,7 @@ import * as R from './rules.js';
 const CELL = 24; // 2x: cada peça (24x48) ocupa 2 casas
 const M = 8; // mesa de 352 px: cabe em 100% na largura de um celular comum
 const FELT = '#1d4a3a';
-const FELT_D = '#163a2d';
+const FELT_D = '#10302a';
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
 const ui = { board: null, sel: null, key: '', last: null, snd: null };
@@ -174,7 +174,7 @@ function dominoPanel(state, i, { controls = null, me = false } = {}) {
   const stats = [{ icon: 'domino', label: 'Peças na mão', value: p.handCount ?? p.hand.length }];
   if (state.mode === 'pontos') stats.push({ icon: 'trofeu', label: `Pontos (meta ${state.target})`, value: p.score });
   return playerPanel({
-    color: p.color, name: p.name, me, controls, tags, stats,
+    color: p.color, name: p.name, me, controls, tags, stats, bare: me,
     turn: state.phase === 'play' && state.turn === i,
   });
 }
@@ -240,7 +240,7 @@ function handRow(state, ctx, hand, plays, myTurn) {
   return h('div', { class: 'dom-hand', role: 'group', 'aria-label': 'Suas peças' },
     hand.map((id) => {
       const { a, b } = R.TILES[id];
-      const c = pixelCanvas(TILE_W + 4, TILE_L + 4, 'dom-tile');
+      const c = makeCanvas(TILE_W + 4, TILE_L + 4, 'dom-tile');
       drawTile(c.getContext('2d'), 2, 2, true, a, b, {
         glow: ui.sel === id ? PAL.cyan : myTurn && playable.has(id) ? PAL.gold : null,
         dim: myTurn && !playable.has(id),
@@ -262,7 +262,7 @@ function cellPx(c, r) {
 class Board {
   constructor() {
     this.T = SMALL;
-    this.canvas = pixelCanvas(SMALL.size, SMALL.size, 'pq-board');
+    this.canvas = makeCanvas(SMALL.size, SMALL.size, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Mesa do dominó');
     this.g = this.canvas.getContext('2d');
@@ -285,9 +285,7 @@ class Board {
     const T = tracksFor(state);
     if (T !== this.T) {
       this.T = T;
-      this.canvas.width = T.size;
-      this.canvas.height = T.size;
-      this.g.imageSmoothingEnabled = false;
+      resizeUnits(this.canvas, T.size, T.size);
     }
     this.loop();
   }
@@ -322,13 +320,16 @@ class Board {
     if (!s) return;
     const T = this.T;
     const BW = T.size;
-    const GRID = T.G;
-    g.drawImage(this.background(T), 0, 0);
+    g.clearRect(0, 0, BW, BW);
+    g.drawImage(this.background(T), 0, 0, BW, BW);
 
     if (!s.line.length) {
-      g.fillStyle = '#2b6650';
       // Lugar da primeira peça.
-      g.fillRect(M + T.center[0][0] * CELL + 2, M + T.center[0][1] * CELL + 2, CELL * 2 - 4, CELL - 4);
+      g.save();
+      roundRect(g, M + T.center[0][0] * CELL + 2, M + T.center[0][1] * CELL + 2, CELL * 2 - 4, CELL - 4, 4);
+      g.fillStyle = 'rgba(255,255,255,.22)';
+      g.fill();
+      g.restore();
     }
 
     const lastId = s.last?.kind === 'play' ? s.last.id : null;
@@ -350,49 +351,31 @@ class Board {
       drawTile(g, x, y + dy, !horizontal, a, b, { glow: item.t.id === lastId ? '#8c6a3a' : null });
     }
 
-    // Pontas possíveis para a peça selecionada.
-    const blink = Math.floor(t / 280) % 2 === 0;
+    // Pontas possíveis para a peça selecionada: contorno tracejado pulsando.
+    const pulse = 0.55 + 0.45 * Math.sin(t / 180);
     const next = nextCells(s, T);
     for (const end of this.ends) {
       for (const cell of next[end]) {
         if (!cell) continue;
         const x = M + cell[0] * CELL;
         const y = M + cell[1] * CELL;
-        // Contorno tracejado (2 px) onde a peça vai entrar.
-        for (let i = 3; i < CELL - 3; i += 4) {
-          g.fillStyle = blink ? PAL.gold : '#a0784a';
-          g.fillRect(x + i, y + 3, 2, 2); g.fillRect(x + i, y + CELL - 5, 2, 2);
-          g.fillRect(x + 3, y + i, 2, 2); g.fillRect(x + CELL - 5, y + i, 2, 2);
-        }
+        g.save();
+        roundRect(g, x + 2.5, y + 2.5, CELL - 5, CELL - 5, 4);
+        g.setLineDash([3, 2.5]);
+        g.lineWidth = 1.6;
+        g.strokeStyle = PAL.gold;
+        g.globalAlpha = 0.55 + 0.45 * pulse;
+        g.stroke();
+        g.restore();
       }
     }
   }
 
-  /** Feltro e moldura de madeira (desenhados uma vez para cada tamanho de mesa). */
+  /** Feltro e moldura de madeira (desenhados uma vez para cada tamanho e escala). */
   background(T) {
-    this.bgs ||= {};
-    if (this.bgs[T.G]) return this.bgs[T.G];
-    const c = document.createElement('canvas');
-    c.width = T.size;
-    c.height = T.size;
-    const g = c.getContext('2d');
-    const span = T.G * CELL;
-    g.fillStyle = PAL.ink;
-    g.fillRect(0, 0, T.size, T.size);
-    // Moldura de madeira com veios.
-    g.fillStyle = '#5a3a22'; g.fillRect(M - 8, M - 8, span + 16, span + 16);
-    g.fillStyle = '#6e4a2c';
-    for (let y = M - 8; y < M + span + 8; y += 3) g.fillRect(M - 8, y, span + 16, 1);
-    g.fillStyle = '#8a6040'; g.fillRect(M - 8, M - 8, span + 16, 2); g.fillRect(M - 8, M - 8, 2, span + 16);
-    g.fillStyle = '#3a2414'; g.fillRect(M - 8, M + span + 6, span + 16, 2); g.fillRect(M + span + 6, M - 8, 2, span + 16);
-    // Feltro com trama fina e um leve sombreado nas bordas.
-    g.fillStyle = FELT;
-    g.fillRect(M - 2, M - 2, span + 4, span + 4);
-    g.fillStyle = FELT_D;
-    for (let y = M; y < M + span; y += 3) for (let x = M + ((y / 3) % 2) * 1.5; x < M + span; x += 3) g.fillRect(Math.round(x), y, 1, 1);
-    g.fillStyle = 'rgba(0,0,0,0.18)';
-    g.fillRect(M - 2, M - 2, span + 4, 3); g.fillRect(M - 2, M - 2, 3, span + 4);
-    this.bgs[T.G] = c;
-    return c;
+    return layer(`domino-${T.G}`, T.size, T.size, this.canvas._scale, (g) => {
+      const span = T.G * CELL;
+      tableRect(g, M - 8, M - 8, span + 16, span + 16, ['#8fe6dc', '#2fc0b0', '#22a091'], 7, 9);
+    });
   }
 }

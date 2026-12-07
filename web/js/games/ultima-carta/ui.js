@@ -1,7 +1,7 @@
 // Interface da Última Carta (pixel art), na mesma "mesa" dos outros jogos.
 // Sem modo de mesma tela: cada um vê só a própria mão.
 import { h } from '../../ui/dom.js';
-import { PAL, pixelCanvas, drawText, textWidth } from '../../ui/pixel.js';
+import { PAL, makeCanvas, drawText, textWidth, layer, tableRound, circle, pill } from '../../ui/gfx.js';
 import {
   tableLayout, fitTable, setTurnColor, playerPanel, spectatorPanel, btn, logBar,
 } from '../../ui/table.js';
@@ -12,8 +12,9 @@ import * as FX from './fx.js';
 
 const SIZE = 200; // mesa 200x200 (2x): cartas grandes na tela
 const DEBUG = new URLSearchParams(location.search).has('debug');
-const FELT = '#2a2350';
-const FELT_D = '#221c42';
+const FELT_L = '#c4e4ff';
+const FELT = '#8ccaf8';
+const FELT_D = '#5aaeee';
 
 const ui = { board: null, last: null, snd: null };
 
@@ -130,8 +131,12 @@ function fitHand(lay) {
   // Altura do texto e dos botões (a mensagem estica para ocupar o resto).
   const msgH = msg ? [...msg.children].reduce((t, el) => t + el.offsetHeight + 4, 0) : 0;
   const room = inner ? inner.clientHeight - msgH - 12 : ch;
-  if (rows === 1 || rows * (ch + 2) <= room) return; // cabe quebrando linhas
-  const ov = Math.min(w * 0.7, (cards.length * (w + 2) - W) / (cards.length - 1) + 2);
+  const need = (cards.length * (w + 2) - W) / (cards.length - 1) + 2;
+  // Área enxuta: uma linha só, em leque (quebra só se o leque ficar fino demais).
+  if (lay.querySelector('.pq-panel.bare .uc-hand')) {
+    if (rows === 1 || need > w * 0.72) return;
+  } else if (rows === 1 || rows * (ch + 2) <= room) return; // cabe quebrando linhas
+  const ov = Math.min(w * 0.7, need);
   hand.style.setProperty('--ov', `${Math.ceil(ov)}px`);
   hand.classList.add('tight');
 }
@@ -175,7 +180,7 @@ function cardPanel(state, i, ctx, meIdx, { controls = null, me = false, rested =
   const stats = [{ icon: 'carta', label: 'Cartas na mão', value: count }];
   if (state.opts.vitoria === 'pontos') stats.push({ icon: 'trofeu', label: `Pontos (meta ${R.TARGET})`, value: p.score });
   const panel = playerPanel({
-    color: p.color, name: p.name, me, controls, tags, stats,
+    color: p.color, name: p.name, me, controls, tags, stats, bare: me,
     turn: !['round', 'over'].includes(state.phase) && state.turn === i,
   });
   if (rested && !controls && state.turn !== i) panel.classList.add('rested');
@@ -184,7 +189,7 @@ function cardPanel(state, i, ctx, meIdx, { controls = null, me = false, rested =
 }
 
 function suitButton(suit, onclick) {
-  const c = pixelCanvas(9, 9, 'uc-suit');
+  const c = makeCanvas(9, 9, 'uc-suit');
   drawSuit(c.getContext('2d'), 0, 0, suit);
   return h('button', { class: `px-btn uc-suit-btn suit-${suit}`, onclick, 'aria-label': R.SUIT_LABEL[suit] }, c, R.SUIT_LABEL[suit]);
 }
@@ -286,7 +291,7 @@ function handRow(state, ctx, hand, ok, myTurn) {
   const sorted = hand.filter((id) => !FX.isHidden(id)).sort((a, b) => order(a) - order(b));
   return h('div', { class: 'uc-hand', role: 'group', 'aria-label': 'Suas cartas' },
     sorted.map((id) => {
-      const c = pixelCanvas(CARD_W + 4, CARD_H + 4, 'uc-card');
+      const c = makeCanvas(CARD_W + 4, CARD_H + 4, 'uc-card');
       const playable = can.has(id);
       drawCard(c.getContext('2d'), 2, 2, id, {
         glow: playable ? (myTurn ? PAL.gold : PAL.cyan) : null,
@@ -304,7 +309,7 @@ function handRow(state, ctx, hand, ok, myTurn) {
 // ============================================================ mesa
 class Board {
   constructor() {
-    this.canvas = pixelCanvas(SIZE, SIZE, 'pq-board');
+    this.canvas = makeCanvas(SIZE, SIZE, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Mesa: monte e carta da vez');
     this.g = this.canvas.getContext('2d');
@@ -352,33 +357,38 @@ class Board {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.drawImage(background(), 0, 0);
+    g.clearRect(0, 0, SIZE, SIZE);
+    g.drawImage(background(this.canvas._scale), 0, 0, SIZE, SIZE);
     const cx = SIZE / 2;
     const cy = SIZE / 2;
 
     // Sentido do jogo: setas girando num círculo.
-    const ramp = s.color ? SUIT_RAMP[s.color] : ['#c8c8e0', '#8a8aa8', '#4a4a66'];
+    const ramp = s.color ? SUIT_RAMP[s.color] : ['#c8e0d4', '#8aa899', '#4a6658'];
     const spin = (t / 2600) * s.dir;
     for (let k = 0; k < 6; k++) {
       const a = spin + (k * Math.PI) / 3;
-      arrow(g, cx + Math.cos(a) * 84, cy + Math.sin(a) * 84, a + (s.dir > 0 ? Math.PI / 2 : -Math.PI / 2), ramp[0]);
+      arrow(g, cx + Math.cos(a) * 82, cy + Math.sin(a) * 82, a + (s.dir > 0 ? Math.PI / 2 : -Math.PI / 2), ramp[0]);
     }
 
     // Anel da cor da vez em volta do descarte.
     const blink = Math.floor(t / 400) % 2 === 0;
     const rx = DISC_X + CARD_W / 2;
     const ry = PILE_Y + CARD_H / 2;
-    for (let y = -35; y <= 35; y++) {
-      for (let x = -35; x <= 35; x++) {
-        const d = Math.sqrt(x * x + y * y);
-        if (d > 31 && d <= 35) { g.fillStyle = d > 33 ? ramp[2] : ramp[1]; g.fillRect(rx + x, ry + y, 1, 1); }
-      }
-    }
+    g.save();
+    circle(g, rx, ry, 33);
+    g.lineWidth = 4;
+    g.strokeStyle = ramp[1];
+    g.stroke();
+    g.restore();
     if (s.color) {
       // Naipe da vez no alto do anel.
-      g.fillStyle = PAL.ink; g.fillRect(rx - 7, ry - 42, 15, 15);
-      g.fillStyle = ramp[1]; g.fillRect(rx - 6, ry - 41, 13, 13);
-      drawSuit(g, rx - 4, ry - 39, s.color, PAL.white);
+      g.save();
+      circle(g, rx, ry - 34, 8.5);
+      g.fillStyle = ramp[1];
+      g.fill();
+      g.lineWidth = 1.4; g.strokeStyle = '#fff'; g.stroke();
+      g.restore();
+      drawSuit(g, rx - 5, ry - 39, s.color, '#fff', 10);
     }
 
     // Monte (verso, com espessura) e quantas cartas restam.
@@ -405,15 +415,7 @@ class Board {
 
     // Compra acumulada (empilhar) ou +4 aguardando.
     const owe = s.phase === 'challenge' ? 4 + s.pending : s.pending;
-    if (owe > 0) {
-      const txt = `+${owe}`;
-      const w = textWidth(txt, 2) + 8;
-      const bx = cx - w / 2;
-      const by = PILE_Y + CARD_H + 18;
-      g.fillStyle = PAL.ink; g.fillRect(bx - 1, by - 1, w + 2, 20);
-      g.fillStyle = blink ? PAL.danger : '#b3203a'; g.fillRect(bx, by, w, 18);
-      drawText(g, txt, bx + 4, by + 2, PAL.white, PAL.ink, 2);
-    }
+    if (owe > 0) pill(g, cx, PILE_Y + CARD_H + 26, `+${owe}`, { size: 14, fill: blink ? PAL.danger : '#b3203a' });
   }
 }
 
@@ -422,36 +424,21 @@ const DECK_X = SIZE / 2 - CARD_W - 26;
 const DISC_X = SIZE / 2 + 8;
 
 function arrow(g, x, y, ang, color) {
-  // Seta pequena (chevron) apontando para `ang`.
-  for (let i = -3; i <= 3; i++) {
-    for (const back of [0, 1]) {
-      const bx = x + Math.cos(ang) * (2 - Math.abs(i) - back) + Math.cos(ang + Math.PI / 2) * i;
-      const by = y + Math.sin(ang) * (2 - Math.abs(i) - back) + Math.sin(ang + Math.PI / 2) * i;
-      g.fillStyle = back ? PAL.ink : color;
-      g.fillRect(Math.round(bx), Math.round(by), 1, 1);
-    }
-  }
+  // Seta (chevron) apontando para `ang`.
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.beginPath();
+  g.moveTo(3.2, 0); g.lineTo(-2.4, -3.6); g.lineTo(-0.8, 0); g.lineTo(-2.4, 3.6); g.closePath();
+  g.fillStyle = color;
+  g.globalAlpha = 0.85;
+  g.fill();
+  g.restore();
 }
 
-let bg = null;
-function background() {
-  if (bg) return bg;
-  bg = document.createElement('canvas');
-  bg.width = SIZE;
-  bg.height = SIZE;
-  const g = bg.getContext('2d');
-  g.fillStyle = PAL.ink;
-  g.fillRect(0, 0, SIZE, SIZE);
-  // Mesa redonda de feltro com borda de madeira.
-  const c = SIZE / 2;
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
-      if (d > 99) continue;
-      if (d > 91) g.fillStyle = d > 97 ? '#3a2414' : d < 93 ? '#8a6040' : ((y % 3) ? '#5a3a22' : '#6e4a2c');
-      else g.fillStyle = (x + y) % 3 === 0 && (x * 7 + y) % 5 === 0 ? FELT_D : FELT;
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-  return bg;
+/** Fundo: mesa redonda de feltro azul-céu. */
+function background(scale) {
+  return layer('uc-table', SIZE, SIZE, scale, (g) => {
+    tableRound(g, SIZE / 2, SIZE / 2, 99, [FELT_L, FELT, FELT_D]);
+  });
 }

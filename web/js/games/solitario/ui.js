@@ -2,7 +2,7 @@
 // sozinha para onde dá (fundação primeiro); se houver mais de um lugar, ela
 // fica marcada e você toca no destino.
 import { h } from '../../ui/dom.js';
-import { hiCanvas, PAL, pixelCanvas, drawText, textWidth } from '../../ui/pixel.js';
+import { makeCanvas, PAL, GOLD, drawText, textWidth, layer, roundRect, outlinedText } from '../../ui/gfx.js';
 import { tableLayout, fitTable, setTurnColor, playerPanel, btn, logBar } from '../../ui/table.js';
 import { sfx } from '../../ui/sound.js';
 import { ask } from '../../ui/modal.js';
@@ -71,7 +71,7 @@ export function render(root, state, ctx) {
   const n = state.found.reduce((t, f) => t + f.length, 0);
   const controls = mine ? controlsPanel(state, ctx) : watchPanel(state);
   const panel = playerPanel({
-    color: p.color, name: p.name, me: mine, controls,
+    color: p.color, name: p.name, me: mine, controls, bare: true,
     turn: state.phase === 'play',
     tags: state.phase === 'over' && state.won ? [{ text: 'VENCEU', kind: 'win' }] : [],
     stats: [{ icon: 'trofeu', label: 'Cartas nas fundações', value: `${n}/52` }, { icon: 'board', label: 'Jogadas', value: state.moves }],
@@ -79,7 +79,7 @@ export function render(root, state, ctx) {
   const lay = tableLayout({ shared: false, sideA: [], sideB: [panel], center: ui.board.canvas, log: logBar([`${{ facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[state.opts.nivel]}: tira ${state.drawN} por vez.`], RULES) });
   lay.classList.add('one-side');
   root.replaceChildren(lay);
-  fitTable(lay, ui.board.canvas, SIZE, ui.board, { sides: 1, aspect: HGT / SIZE, mine: 120, mineW: 220 });
+  fitTable(lay, ui.board.canvas, SIZE, ui.board, { sides: 1, aspect: HGT / SIZE, mineW: 220 });
 }
 
 function rerender() {
@@ -166,7 +166,7 @@ function controlsPanel(state, ctx) {
 // ============================================================ mesa
 class Board {
   constructor() {
-    this.canvas = hiCanvas(SIZE, HGT, 'pq-board');
+    this.canvas = makeCanvas(SIZE, HGT, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Mesa do solitário');
     this.g = this.canvas.getContext('2d');
@@ -242,7 +242,8 @@ class Board {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.drawImage(background(), 0, 0);
+    g.clearRect(0, 0, SIZE, HGT);
+    g.drawImage(background(this.canvas._scale), 0, 0, SIZE, HGT);
     // Lugares vazios: monte (com o símbolo de voltar), fundações (naipe) e colunas.
     drawSlot(g, colX(0), TOP);
     if (!(s.stockCount ?? s.stock.length) && s.waste.length) recycleMark(g, colX(0) + CW / 2, TOP + CH / 2);
@@ -297,18 +298,27 @@ class Board {
 }
 
 function outline(g, x, y, color) {
-  g.fillStyle = color;
-  g.fillRect(x - 2, y - 2, CW + 4, 2); g.fillRect(x - 2, y + CH, CW + 4, 2);
-  g.fillRect(x - 2, y, 2, CH); g.fillRect(x + CW, y, 2, CH);
+  g.save();
+  roundRect(g, x - 1.5, y - 1.5, CW + 3, CH + 3, 4);
+  g.lineWidth = 1.6;
+  g.strokeStyle = color;
+  g.stroke();
+  g.restore();
 }
 
+/** Seta circular de "voltar o descarte" no lugar do monte vazio. */
 function recycleMark(g, cx, cy) {
-  g.fillStyle = 'rgba(255,255,255,.35)';
-  for (let a = 0; a < 300; a += 12) {
-    const r = (a * Math.PI) / 180;
-    g.fillRect(Math.round(cx + Math.cos(r) * 8), Math.round(cy + Math.sin(r) * 8), 2, 2);
-  }
-  g.fillRect(cx + 6, cy - 6, 4, 2); g.fillRect(cx + 8, cy - 8, 2, 4);
+  g.save();
+  g.strokeStyle = 'rgba(255,255,255,.4)';
+  g.fillStyle = 'rgba(255,255,255,.4)';
+  g.lineWidth = 2;
+  g.lineCap = 'round';
+  g.beginPath(); g.arc(cx, cy, 7.5, -Math.PI * 0.35, Math.PI * 1.45); g.stroke();
+  const a = -Math.PI * 0.35;
+  g.translate(cx + Math.cos(a) * 7.5, cy + Math.sin(a) * 7.5);
+  g.rotate(a + Math.PI / 2);
+  g.beginPath(); g.moveTo(3.2, 0); g.lineTo(-2, -3); g.lineTo(-2, 3); g.closePath(); g.fill();
+  g.restore();
 }
 
 function makeConfetti() {
@@ -321,21 +331,23 @@ function drawConfetti(g, cf, t) {
   for (const b of cf.bits) {
     const y = (b.y + sec * b.v) % (HGT + 20);
     const x = b.x + Math.sin(sec * 3 + b.w) * 6;
+    g.save();
+    g.translate(x, y);
+    g.rotate(sec * 4 + b.w);
     g.fillStyle = b.c;
-    g.fillRect(Math.round(x), Math.round(y), 2, 3);
+    g.fillRect(-1.2, -2, 2.4, 4);
+    g.restore();
   }
-  // Troféu no meio.
-  const label = '52';
-  g.fillStyle = 'rgba(10,12,22,.7)'; g.fillRect(SIZE / 2 - 30, HGT / 2 - 18, 60, 36);
-  drawText(g, label, Math.round(SIZE / 2 - textWidth(label, 3) / 2), HGT / 2 - 10, PAL.gold, PAL.ink, 3);
+  // Placar no meio.
+  g.save();
+  roundRect(g, SIZE / 2 - 34, HGT / 2 - 20, 68, 40, 10);
+  g.fillStyle = 'rgba(10,12,22,.72)';
+  g.fill();
+  g.restore();
+  outlinedText(g, '52', SIZE / 2, HGT / 2, 24, GOLD[1], 'rgba(0,0,0,.6)');
 }
 
-let bg = null;
-function background() {
-  if (bg) return bg;
-  bg = document.createElement('canvas');
-  bg.width = SIZE;
-  bg.height = HGT;
-  felt(bg.getContext('2d'), SIZE, HGT);
-  return bg;
+/** Fundo: feltro verde liso. */
+function background(scale) {
+  return layer('sol-table', SIZE, HGT, scale, (g) => felt(g, SIZE, HGT));
 }

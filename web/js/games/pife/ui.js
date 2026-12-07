@@ -2,7 +2,7 @@
 // numa caixa de 9 lugares e 3 caixas de 3 lugares (os jogos). O jogador
 // arruma as cartas como quiser: toque numa carta e depois noutro lugar.
 import { h } from '../../ui/dom.js';
-import { hiCanvas, PAL, pixelCanvas, drawText, textWidth } from '../../ui/pixel.js';
+import { makeCanvas, PAL, GOLD, drawText, textWidth, layer, tableRound, roundRect } from '../../ui/gfx.js';
 import { tableLayout, fitTable, setTurnColor, playerPanel, spectatorPanel, btn, logBar } from '../../ui/table.js';
 import { sfx } from '../../ui/sound.js';
 import { drawCard52, drawSlot, felt, CW, CH, rankOf, suitOf } from '../../ui/cards52.js';
@@ -86,7 +86,7 @@ export function render(root, state, ctx) {
   const lay = tableLayout({ shared: false, sideA, sideB, center: ui.board.canvas, log: logBar(state.log, RULES) });
   root.replaceChildren(lay);
   // A mão (caixas) é o principal: a mesa fica pequena.
-  fitTable(lay, ui.board.canvas, SIZE, ui.board, { mine: 330, mineW: 360 });
+  fitTable(lay, ui.board.canvas, SIZE, ui.board, { mineW: 360 });
   requestAnimationFrame(() => fitBoxes(lay));
   // Refaz as caixas quando o painel muda de tamanho (girar o celular etc.).
   ui.ro?.disconnect();
@@ -136,7 +136,7 @@ function panel(state, i, { controls = null, me = false, rested = false } = {}) {
   if (state.phase === 'over' && state.winner === i) tags.push({ text: 'BATEU', kind: 'win' });
   if (p.choque) tags.push({ text: 'CHOQUE', kind: 'alert' });
   const el = playerPanel({
-    color: p.color, name: p.name, me, controls, tags,
+    color: p.color, name: p.name, me, controls, tags, bare: me,
     stats: [{ icon: 'carta', label: 'Cartas na mão', value: p.handCount ?? p.hand.length }],
     turn: state.phase !== 'over' && state.turn === i,
   });
@@ -238,7 +238,7 @@ function onSlotTap(i) {
 
 function slotButton(state, i, myTurn) {
   const id = ui.slots[i];
-  const c = hiCanvas(CW + 4, CH + 4, 'pf-card');
+  const c = makeCanvas(CW + 4, CH + 4, 'pf-card');
   const g = c.getContext('2d');
   if (id == null) drawSlot(g, 2, 2);
   else {
@@ -281,14 +281,21 @@ function fitBoxes(lay) {
   const textH = part('p');
   const btnH = part('.pq-buttons');
   const W0 = inner.clientWidth - 4;
-  const H0 = inner.clientHeight - 6;
+  // Área enxuta: em pé, as caixas medem pela largura (a mesa fica com o
+  // resto); deitado, pela altura da coluna.
+  const panel = boxes.closest('.pq-panel');
+  const bare = panel?.classList.contains('bare');
+  const head = panel?.querySelector('.pq-panel-head');
+  const H0 = !bare ? inner.clientHeight - 6
+    : lay.classList.contains('landscape') ? panel.clientHeight - (head?.offsetHeight || 0) - 14 : 1e4;
   const ratio = (CH + 4) / (CW + 4);
   const gap = 3;
   const pad = 10; // borda + preenchimento de cada caixa
   const sizeFor = (W, H) => {
     const wide = Math.min((W - pad - 8 * gap) / 9, (W - 3 * pad - 12 - 6 * gap) / 9, (H - 2 * pad - 8) / 2 / ratio);
     const tall = Math.min((W - pad - 2 * gap) / 3, (H - 4 * pad - 18 - 3 * gap) / 6 / ratio);
-    return tall > wide * 1.15 ? { w: tall, tall: true } : { w: wide, tall: false };
+    const canTall = !bare || lay.classList.contains('landscape'); // em pé, sempre em linha
+    return canTall && tall > wide * 1.15 ? { w: tall, tall: true } : { w: wide, tall: false };
   };
   const options = [
     { cls: '', ...sizeFor(W0, H0 - titleH - textH - btnH - 8) },
@@ -310,7 +317,7 @@ const DISC = { x: SIZE / 2 + 22, y: SIZE / 2 - CH / 2 };
 
 class Board {
   constructor() {
-    this.canvas = hiCanvas(SIZE, SIZE, 'pq-board');
+    this.canvas = makeCanvas(SIZE, SIZE, 'pq-board');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Mesa: monte e descarte');
     this.g = this.canvas.getContext('2d');
@@ -358,7 +365,8 @@ class Board {
     const g = this.g;
     const s = this.state;
     if (!s) return;
-    g.drawImage(background(), 0, 0);
+    g.clearRect(0, 0, SIZE, SIZE);
+    g.drawImage(background(this.canvas._scale), 0, 0, SIZE, SIZE);
     if (s.phase === 'over' && s.result) return this.drawWin(s);
     const blink = Math.floor(t / 400) % 2 === 0;
     const canDraw = this.onTap && s.phase === 'draw';
@@ -417,41 +425,29 @@ class Board {
   }
 }
 
-/** Estrelinha dourada (marca dos melés). */
+/** Estrelinha dourada (marca dos melés), com o canto em (x, y). */
 function star(g, x, y) {
-  g.fillStyle = PAL.ink; g.fillRect(x - 1, y + 1, 9, 5); g.fillRect(x + 2, y - 2, 3, 11);
-  g.fillStyle = '#ffcd75'; g.fillRect(x, y + 2, 7, 3); g.fillRect(x + 3, y - 1, 1, 9); g.fillRect(x + 2, y + 1, 3, 5);
-  g.fillStyle = '#fff6c8'; g.fillRect(x + 3, y + 2, 1, 1);
+  g.save();
+  g.translate(x + 3.5, y + 3.5);
+  g.beginPath();
+  for (let i = 0; i <= 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 2 : 4.6;
+    if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath();
+  g.fillStyle = GOLD[1];
+  g.fill();
+  g.lineWidth = 0.8; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.stroke();
+  g.restore();
 }
 
 function label(g, text, cx, y) {
-  // Fonte só tem números e A/J/Q/K: escreve o número e um tracinho.
   const num = text.replace(/[^0-9]/g, '');
-  drawText(g, num, Math.round(cx - textWidth(num) / 2), y, PAL.white, PAL.ink);
+  drawText(g, num, cx - textWidth(num) / 2, y, '#ffffff', 'rgba(0,0,0,.18)');
 }
 
-let bg = null;
-function background() {
-  if (bg) return bg;
-  bg = document.createElement('canvas');
-  bg.width = SIZE;
-  bg.height = SIZE;
-  const g = bg.getContext('2d');
-  g.fillStyle = PAL.ink; g.fillRect(0, 0, SIZE, SIZE);
-  const c = SIZE / 2;
-  const tmp = document.createElement('canvas');
-  tmp.width = SIZE; tmp.height = SIZE;
-  felt(tmp.getContext('2d'), SIZE, SIZE);
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
-      if (d > 99) continue;
-      if (d > 91) { g.fillStyle = d > 97 ? '#3a2414' : d < 93 ? '#8a6040' : ((y % 3) ? '#5a3a22' : '#6e4a2c'); g.fillRect(x, y, 1, 1); }
-    }
-  }
-  g.save();
-  g.beginPath(); g.arc(c, c, 91, 0, Math.PI * 2); g.clip();
-  g.drawImage(tmp, 0, 0);
-  g.restore();
-  return bg;
+/** Fundo: mesa redonda de feltro verde com borda de madeira. */
+function background(scale) {
+  return layer('pife-table', SIZE, SIZE, scale, (g) => tableRound(g, SIZE / 2, SIZE / 2, 99, ['#8fe3bd', '#3cc68a', '#2aa772']));
 }

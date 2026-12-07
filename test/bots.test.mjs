@@ -117,3 +117,36 @@ test('dominó: robô joga só com a própria mão e os níveis se ordenam', () =
   for (let i = 0; i < 60; i++) if (domino('medio', 'facil', 'pontos', i % 2) === 'a') m++;
   assert.ok(m >= 36, `médio venceu só ${m}/60 do fácil em pontos`);
 });
+
+// ---------------------------------------------------------------- xadrez
+import * as X from '../web/js/games/xadrez/rules.js';
+import * as xbot from '../web/js/bots/xadrez.js';
+
+test('xadrez: robô acha o mate em 1 (médio e difícil)', () => {
+  for (const level of ['medio', 'dificil']) {
+    const s = X.setup([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
+    s.board = Array(64).fill(null);
+    s.board[X.sq(0, 6)] = 'K'; s.board[X.sq(0, 0)] = 'R'; s.board[X.sq(6, 1)] = 'R';
+    s.board[X.sq(7, 7)] = 'k';
+    s.castling = { K: false, Q: false, k: false, q: false };
+    const a = xbot.decide(s, 'a', level, { blunder: 0 });
+    const n = X.act(s, 'a', a);
+    assert.ok(n, 'lance legal');
+    assert.equal(n.endReason, 'xeque-mate', `${level}: ${JSON.stringify(a)}`);
+  }
+});
+
+test('xadrez: robôs jogam uma partida inteira só com lances legais e respondem empate', () => {
+  let s = X.setup([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
+  assert.equal(xbot.decide(s, 'b', 'medio'), null); // não é a vez dele
+  const off = X.act(s, 'a', { type: 'offer-draw' });
+  assert.equal(xbot.decide(off, 'b', 'medio').type, 'answer-draw');
+  const lvl = { a: 'facil', b: 'medio' };
+  while (s.phase === 'play' && s.moveSeq < 400) {
+    const id = s.players[X.sideIndex(s, s.turn)].id;
+    const n = X.act(s, id, xbot.decide(s, id, lvl[id]));
+    assert.ok(n, 'lance ilegal do robô');
+    s = n;
+  }
+  assert.ok(s.phase === 'over' || s.moveSeq >= 400);
+});

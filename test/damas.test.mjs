@@ -163,3 +163,74 @@ test('partidas aleatórias terminam e a contagem de peças só diminui', () => {
     assert.equal(s.phase, 'over', 'partida não terminou');
   }
 });
+
+// ------------------------------------------------- regras de outros países
+
+/** Posição numa variante: { c3: 'w', ... } (maiúscula = dama). */
+function posV(regras, pieces, turn = 'w') {
+  const s = d.setup(P, { regras });
+  const n = s.n;
+  s.board = Array(n * n).fill(null);
+  for (const [k, v] of Object.entries(pieces)) {
+    const c = 'abcdefghij'.indexOf(k[0]);
+    s.board[d.sq(Number(k.slice(1)) - 1, c, n)] = { s: v.toLowerCase(), k: v === v.toUpperCase() };
+  }
+  s.turn = turn;
+  return s;
+}
+const fmtV = (s) => (m) => [m.from, ...m.path].map((i) => d.name(i, s.n)).join(m.captures.length ? 'x' : '-');
+
+test('internacional: 10x10 com 20 pedras de cada lado', () => {
+  const s = d.setup(P, { regras: 'internacional' });
+  assert.equal(s.n, 10);
+  assert.equal(d.count(s, 'w').total, 20);
+  assert.equal(d.count(s, 'b').total, 20);
+  assert.equal(d.legalMoves(s).length, 9);
+});
+
+test('americana: pedra não captura para trás; dama anda 1 casa', () => {
+  const back = posV('americana', { d4: 'w', c3: 'b', h8: 'b' });
+  assert.ok(!d.legalMoves(back).some((m) => m.captures.length)); // não captura para trás
+  const king = posV('americana', { d4: 'W', h8: 'b' });
+  assert.deepEqual(d.legalMoves(king).map(fmtV(king)).sort(), ['d4-c3', 'd4-c5', 'd4-e3', 'd4-e5']);
+});
+
+test('americana e russa: captura obrigatória de livre escolha (sem lei da maioria)', () => {
+  const pieces = { d4: 'w', g3: 'w', c5: 'b', e5: 'b', g7: 'b', h4: 'b' };
+  for (const regras of ['americana', 'russa']) {
+    const s = posV(regras, pieces);
+    const caps = d.legalMoves(s).map((m) => m.captures.length);
+    assert.ok(caps.includes(1) && caps.includes(2), `${regras}: ${caps}`);
+  }
+  // Na brasileira, só a de 2.
+  const b = posV('brasileira', pieces);
+  assert.ok(d.legalMoves(b).every((m) => m.captures.length === 2));
+});
+
+test('russa: vira dama no meio da captura e continua como dama', () => {
+  // Pedra branca c6 captura d7 e chega em e8 (última fileira): vira dama na
+  // hora e, como dama voadora, captura g6 a distância (pousa em h5).
+  const s = posV('russa', { c6: 'w', d7: 'b', g6: 'b', a1: 'b' });
+  const best = d.legalMoves(s).find((m) => m.captures.length === 2);
+  assert.ok(best, d.legalMoves(s).map(fmtV(s)).join(' '));
+  assert.ok(best.promoted);
+  const t = d.act(s, 'a', { type: 'move', from: best.from, path: best.path });
+  assert.equal(t.board[best.path[best.path.length - 1]].k, true);
+  // Na brasileira, a mesma pedra para em e8 (só 1 captura) e vira dama no fim.
+  const b = posV('brasileira', { c6: 'w', d7: 'b', g6: 'b', a1: 'b' });
+  assert.ok(d.legalMoves(b).every((m) => m.captures.length === 1));
+});
+
+test('espanhola: pedra só captura para frente, mas com lei da maioria', () => {
+  const back = posV('espanhola', { d4: 'w', c3: 'b', h8: 'b' });
+  assert.ok(!d.legalMoves(back).some((m) => m.captures.length));
+  const s = posV('espanhola', { d4: 'w', g3: 'w', c5: 'b', e5: 'b', g7: 'b', h4: 'b' });
+  assert.ok(d.legalMoves(s).every((m) => m.captures.length === 2));
+});
+
+test('jogar de novo mantém as regras escolhidas', () => {
+  let s = d.setup(P, { regras: 'internacional' });
+  s = d.act(s, 'a', { type: 'resign' });
+  s = d.act(s, 'a', { type: 'restart' });
+  assert.equal(s.variant, 'internacional'); assert.equal(s.n, 10);
+});

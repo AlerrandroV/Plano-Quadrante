@@ -1,6 +1,7 @@
-Press Start 2P — Copyright 2012 The Press Start 2P Project Authors (CodeMan38)
-VT323 — Copyright 2011 The VT323 Project Authors (Peter Hull)
+Fredoka — Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Nunito — Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
 Ambas licenciadas sob a SIL Open Font License, Version 1.1:
 https://openfontlicense.org
-Arquivos obtidos via Fontsource (@fontsource/press-start-2p, @fontsource/vt323).
+Arquivos obtidos via Fontsource (@fontsource-variable/fredoka, @fontsource-variable/nunito),
+subconjunto "latin" (inclui os acentos do português).

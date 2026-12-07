@@ -19,6 +19,9 @@ import * as pqRules from './dominio-da-teia/rules.js';
 import * as pqUi from './dominio-da-teia/ui.js';
 import * as damasRules from './damas/rules.js';
 import * as damasUi from './damas/ui.js';
+import * as xadrezRules from './xadrez/rules.js';
+import * as xadrezUi from './xadrez/ui.js';
+import { drawPiece } from './xadrez/pieces.js';
 import * as dominoRules from './domino/rules.js';
 import * as dominoUi from './domino/ui.js';
 import * as ucRules from './ultima-carta/rules.js';
@@ -31,7 +34,7 @@ import * as pokerUi from './poker/ui.js';
 import * as solRules from './solitario/rules.js';
 import * as solUi from './solitario/ui.js';
 import { drawCard52, codeOf, JOKER } from '../ui/cards52.js';
-import { PAL, TEAM, drawSpider, drawDie, drawDisc, drawTile } from '../ui/pixel.js';
+import { PAL, TEAM, drawSpider, drawDie, drawDisc, drawTile } from '../ui/gfx.js';
 
 export const ART_W = 128; // 2x
 export const ART_H = 80;
@@ -42,6 +45,7 @@ export const GAMES = [
     render: pqUi.render,
     help: pqUi.RULES,
     id: 'dominio-da-teia',
+    category: 'tabuleiro',
     name: 'Domínio da Teia',
     kind: 'Teia · dados',
     spectators: true,
@@ -53,17 +57,32 @@ export const GAMES = [
     render: damasUi.render,
     help: damasUi.RULES,
     id: 'damas',
+    category: 'tabuleiro',
     name: 'Damas',
-    kind: 'Tabuleiro · regras brasileiras',
+    kind: 'Tabuleiro · regras de 5 países',
     spectators: true,
+    options: damasRules.OPTIONS,
     seatHint: (n, i) => (i === 0 ? 'brancas, começa' : 'pretas'),
     art: artDamas,
+  },
+  {
+    ...xadrezRules,
+    render: xadrezUi.render,
+    help: xadrezUi.RULES,
+    id: 'xadrez',
+    category: 'tabuleiro',
+    name: 'Xadrez',
+    kind: 'Tabuleiro · regras oficiais',
+    spectators: true,
+    seatHint: (n, i) => (i === 0 ? 'brancas, começa' : 'pretas'),
+    art: artXadrez,
   },
   {
     ...dominoRules,
     render: dominoUi.render,
     help: dominoUi.RULES,
     id: 'domino',
+    category: 'pecas',
     name: 'Dominó',
     kind: 'Peças · batida ou pontos',
     spectators: true,
@@ -78,6 +97,7 @@ export const GAMES = [
     pace: ucUi.pace,
     help: ucUi.RULES,
     id: 'ultima-carta',
+    category: 'cartas',
     name: 'Última Carta',
     kind: 'Cartas · oficiais ou de rua',
     spectators: true,
@@ -91,6 +111,7 @@ export const GAMES = [
     render: pifeUi.render,
     help: pifeUi.RULES,
     id: 'pife',
+    category: 'cartas',
     name: 'Pife',
     kind: 'Cartas · tradicional ou da casa',
     spectators: true,
@@ -105,6 +126,7 @@ export const GAMES = [
     pace: pokerUi.pace,
     help: pokerUi.RULES,
     id: 'poker',
+    category: 'cartas',
     name: 'Poker',
     kind: "Cartas · Texas Hold'em",
     spectators: true,
@@ -118,6 +140,7 @@ export const GAMES = [
     render: solUi.render,
     help: solUi.RULES,
     id: 'solitario',
+    category: 'cartas',
     name: 'Solitário',
     kind: 'Cartas · paciência',
     spectators: true,
@@ -126,6 +149,27 @@ export const GAMES = [
     art: artSolitario,
   },
 ];
+
+// Filtros do catálogo: tipo de jogo e quantidade de jogadores.
+export const CATEGORIES = [
+  { id: 'tabuleiro', label: 'Tabuleiro' },
+  { id: 'cartas', label: 'Cartas' },
+  { id: 'pecas', label: 'Peças' },
+];
+export const PLAYER_FILTERS = [
+  { id: '1', label: '1', min: 1, max: 1 },
+  { id: '2', label: '2', min: 2, max: 2 },
+  { id: '3-4', label: '3–4', min: 3, max: 4 },
+  { id: '5+', label: '5+', min: 5, max: 99 },
+];
+
+/** O jogo passa no filtro? { cat: id|null, players: id|null } */
+export function matchesFilter(game, { cat = null, players = null } = {}) {
+  if (cat && game.category !== cat) return false;
+  const f = PLAYER_FILTERS.find((x) => x.id === players);
+  if (f && (game.meta.maxPlayers < f.min || game.meta.minPlayers > f.max)) return false;
+  return true;
+}
 
 /** Valores padrão das opções de um jogo. */
 export function defaultOptions(game) {
@@ -158,25 +202,38 @@ export function capacityText(game) {
 
 // ------------------------------------------------------- ilustrações
 // 128x80, desenhadas com as mesmas peças dos jogos.
+/** Fundo de feltro (gradiente) para as ilustrações. */
+function feltArt(g, light, base, dark) {
+  g.fillStyle = base;
+  g.fillRect(0, 0, ART_W, ART_H);
+}
+
 function artTeia(g) {
-  g.fillStyle = PAL.ink; g.fillRect(0, 0, ART_W, ART_H);
+  g.fillStyle = '#f2f9f4'; g.fillRect(0, 0, ART_W, ART_H);
   // Teia: fios curvos para os eixos, eixos retos, miolo dourado.
   const cx = 40; const cy = 40; const st = 9;
-  const dot = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  const thread = (ax, ay, bx, by, kx, ky, c) => {
-    for (let i = 0; i <= 24; i++) {
-      const t = i / 24;
-      dot((1 - t) ** 2 * ax + 2 * (1 - t) * t * kx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * ky + t * t * by, c);
-    }
-  };
+  g.lineWidth = 0.6;
+  g.lineCap = 'round';
   for (let j = -4; j <= 4; j++) {
+    if (j === 0) continue;
+    const edgeH = j === 4 ? TEAM.azul.base : j === -4 ? TEAM.verde.base : '#c3e4cf';
+    const edgeV = j === 4 ? TEAM.laranja.base : j === -4 ? TEAM.vermelho.base : '#c3e4cf';
+    g.beginPath();
     for (let i = -4; i < 4; i++) {
-      if (j !== 0) { const y = cy - j * st; const tw = j > 0 ? 3 : -3; thread(cx + i * st, y, cx + (i + 1) * st, y, cx + (i + 0.5) * st, y + tw, j === 4 ? TEAM.azul.light : j === -4 ? TEAM.verde.light : '#9aa6c4'); }
-      if (j !== 0) { const x = cx + j * st; const tw = j > 0 ? -3 : 3; thread(x, cy - i * st, x, cy - (i + 1) * st, x + tw, cy - (i + 0.5) * st, j === 4 ? TEAM.laranja.light : j === -4 ? TEAM.vermelho.light : '#9aa6c4'); }
+      const y = cy - j * st; const tw = j > 0 ? 3 : -3;
+      g.moveTo(cx + i * st, y); g.quadraticCurveTo(cx + (i + 0.5) * st, y + tw, cx + (i + 1) * st, y);
     }
+    g.strokeStyle = edgeH; g.stroke();
+    g.beginPath();
+    for (let i = -4; i < 4; i++) {
+      const x = cx + j * st; const tw = j > 0 ? -3 : 3;
+      g.moveTo(x, cy - i * st); g.quadraticCurveTo(x + tw, cy - (i + 0.5) * st, x, cy - (i + 1) * st);
+    }
+    g.strokeStyle = edgeV; g.stroke();
   }
-  g.fillStyle = '#dfe6f5'; g.fillRect(cx, cy - 36, 1, 72); g.fillRect(cx - 36, cy, 72, 1);
-  g.fillStyle = PAL.gold; g.fillRect(cx - 2, cy - 2, 5, 5);
+  g.strokeStyle = '#5cc28f'; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(cx, cy - 36); g.lineTo(cx, cy + 36); g.moveTo(cx - 36, cy); g.lineTo(cx + 36, cy); g.stroke();
+  g.fillStyle = '#ff6fa5'; g.beginPath(); g.arc(cx, cy, 2.6, 0, Math.PI * 2); g.fill();
   drawSpider(g, cx - 2 * st - 12, cy - 2 * st - 11, 'azul');
   drawSpider(g, cx + st - 12, cy + st - 11, 'laranja', { level: 2 });
   drawSpider(g, cx + 3 * st - 12, cy - 3 * st - 11, 'verde');
@@ -185,16 +242,15 @@ function artTeia(g) {
 }
 
 function artDamas(g) {
-  // Recorte do tabuleiro com pedras de verdade (casas de 32 px).
+  // Recorte do tabuleiro com pedras de verdade (casas de 32).
   const cell = 32;
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 4; c++) {
       const dark = (r + c) % 2 === 1;
       const x = c * cell;
       const y = r * cell - 8;
-      g.fillStyle = dark ? '#25262f' : '#e8e8ee';
+      g.fillStyle = dark ? '#b5dfc4' : '#ffffff';
       g.fillRect(x, y, cell, cell);
-      g.fillStyle = dark ? '#33343f' : '#f6f6fa'; g.fillRect(x, y, cell, 1);
       if (!dark) continue;
       if (r === 0) drawDisc(g, x + 2, y + 2, 'preto');
       else if (r === 1 && c === 2) drawDisc(g, x + 2, y + 2, 'branco', { king: true });
@@ -204,10 +260,27 @@ function artDamas(g) {
   }
 }
 
+function artXadrez(g) {
+  // Canto do tabuleiro com rei, dama e cavalo.
+  const cell = 32;
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 4; c++) {
+      g.fillStyle = (r + c) % 2 ? '#b5dfc4' : '#ffffff';
+      g.fillRect(c * cell, r * cell - 16, cell, cell);
+    }
+  }
+  const piece = (t, color, x, y) => {
+    g.save(); g.translate(x, y); g.scale(cell / 36, cell / 36); drawPiece(g, 0, 0, t, color); g.restore();
+  };
+  piece('k', 'preto', 32, -16);
+  piece('n', 'preto', 64, 16);
+  piece('q', 'branco', 0, 48);
+  piece('p', 'branco', 96, 48);
+  piece('n', 'branco', 32, 48);
+}
+
 function artDomino(g) {
-  g.fillStyle = '#1d4a3a'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#163a2d';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
+  feltArt(g, '#8fe6dc', '#2fc0b0', '#22a091');
   // Uma fila de peças e duas peças "na mão", viradas.
   drawTile(g, 2, 26, false, 6, 6);
   drawTile(g, 50, 26, false, 6, 3);
@@ -217,9 +290,7 @@ function artDomino(g) {
 }
 
 function artCartas(g) {
-  g.fillStyle = '#2a2350'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#221c42';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
+  feltArt(g, '#c4e4ff', '#8ccaf8', '#5aaeee');
   // Leque de cartas: monte virado, um número, um Pula e um Coringa +4.
   const C = ucRules.CARDS;
   const find = (c, k, v) => C.findIndex((x) => x.c === c && x.k === k && (v == null || x.v === v));
@@ -232,42 +303,38 @@ function artCartas(g) {
 }
 
 function artPife(g) {
-  g.fillStyle = '#1d4a3a'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#163a2d';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
-  // Uma sequência (7-8-9 de copas) e uma trinca com melé.
+  feltArt(g, '#8fe3bd', '#3cc68a', '#2aa772');
+  // Uma sequência (7-8-9 de copas) e uma trinca de Reis.
   [[2, 7], [2, 8], [2, 9]].forEach(([s, r], i) => drawCard52(g, 4 + i * 18, 6 + i * 3, codeOf(s, r)));
   drawCard52(g, 70, 26, codeOf(3, 13));
   drawCard52(g, 82, 22, codeOf(0, 13));
-  drawCard52(g, 94, 18, JOKER);
+  drawCard52(g, 94, 18, codeOf(1, 13));
 }
 
 function artPoker(g) {
-  g.fillStyle = '#1f5a44'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#194a38';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
+  feltArt(g, '#8fe3bd', '#36b97f', '#279c69');
   // Par de Ases na mão e pilhas de fichas.
   drawCard52(g, 10, 18, codeOf(3, 1));
   drawCard52(g, 30, 24, codeOf(2, 1));
   const stack = (x, n, b, l) => {
     for (let i = 0; i < n; i++) {
-      const y = 66 - i * 3;
-      g.fillStyle = '#1a1c2c'; g.fillRect(x, y - 1, 18, 6);
-      g.fillStyle = b; g.fillRect(x + 1, y, 16, 4);
-      g.fillStyle = l; g.fillRect(x + 1, y, 16, 1);
-      g.fillStyle = '#f4f4f4'; g.fillRect(x + 4, y + 2, 3, 1); g.fillRect(x + 11, y + 2, 3, 1);
+      const y = 66 - i * 3.2;
+      g.beginPath(); g.ellipse(x + 9, y + 1.6, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(20,80,50,.25)'; g.fill();
+      g.beginPath(); g.ellipse(x + 9, y, 9, 3.4, 0, 0, Math.PI * 2); g.fillStyle = b; g.fill();
+      g.lineWidth = 0.6; g.strokeStyle = l; g.stroke();
+      g.setLineDash([1.6, 2]); g.strokeStyle = '#fff';
+      g.beginPath(); g.ellipse(x + 9, y, 6.2, 2.2, 0, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
     }
   };
-  stack(74, 9, '#d8344f', '#ff8293');
-  stack(96, 6, '#3b6fd9', '#73b7ff');
-  stack(85, 3, '#f2b84b', '#fff3a0');
+  stack(72, 9, '#f2546b', '#ffa3b0');
+  stack(96, 6, '#4a8cff', '#9ec3ff');
+  stack(84, 3, '#4cb884', '#bfe6cf');
 }
 
 function artSolitario(g) {
-  g.fillStyle = '#1d4a3a'; g.fillRect(0, 0, ART_W, ART_H);
-  g.fillStyle = '#163a2d';
-  for (let y = 0; y < ART_H; y += 3) for (let x = (y / 3) % 2; x < ART_W; x += 3) g.fillRect(x, y, 1, 1);
-  // Três colunas em cascata e uma fundação com o Ás.
+  feltArt(g, '#8fe3bd', '#3cc68a', '#2aa772');
+  // Três colunas em cascata e as fundações com os Ases.
   const col = (x, cards) => cards.forEach((c, k) => drawCard52(g, x, 4 + k * 9, c, { back: c < 0 }));
   col(2, [-1, codeOf(3, 9), codeOf(2, 8)]);
   col(32, [-1, -1, codeOf(0, 12)]);
