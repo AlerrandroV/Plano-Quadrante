@@ -57,7 +57,7 @@ public class LocalServer extends NanoWSD {
     private ScheduledExecutorService pinger;
 
     public LocalServer(AssetManager assets, int port) {
-        this(assets, port, null);
+        this(assets, port, null, null);
     }
 
     public LocalServer(AssetManager assets, int port, String apkPath, String version) {
