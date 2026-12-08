@@ -1018,3 +1018,8 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   body:has(.home) .topbar .topbar-row h1 { display: none; }
   .home .catalog-filter { flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
 }
+
+/* Aviso de versão nova do app (menu do app) */
+.update-slot:empty { display: none; }
+.update-banner { grid-template-columns: 1fr auto; align-items: center; font-size: 14px; background: #e6f5ec; box-shadow: none; }
+.update-banner .px-btn { text-decoration: none; white-space: nowrap; }

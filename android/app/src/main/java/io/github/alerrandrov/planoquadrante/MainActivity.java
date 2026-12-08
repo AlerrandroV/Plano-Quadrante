@@ -198,10 +198,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     private LocalServer startServer() {
+        String version = appVersion();
         for (int port = FIRST_PORT; port <= LAST_PORT; port++) {
             // O app entrega o próprio APK para quem estiver no hotspot do mestre.
-            LocalServer s = new LocalServer(getAssets(), port, getApplicationInfo().sourceDir);
+            LocalServer s = new LocalServer(getAssets(), port, getApplicationInfo().sourceDir, version);
             try {
                 s.startServer();
                 return s;

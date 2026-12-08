@@ -496,9 +496,15 @@ posição inicial e de posições com roques, en passant e promoções.
 - **Regras originais:** `docs/regras-oficiais.pdf` e `docs/manual-original.html`.
 - **Site:** `.github/workflows/pages.yml` publica `web/` a cada push na
   `main`. Ative uma vez em *Settings → Pages → Source: GitHub Actions*.
+  Se o Pages estiver publicando a raiz de um branch ("Deploy from a branch"),
+  o `index.html` da raiz leva direto para `web/` (em vez de mostrar este README).
 - **APK:** `.github/workflows/android.yml` compila e cria uma Release nova a
   cada mudança em `web/` ou `android/` na `main`. O botão do site aponta
   sempre para a mais recente.
+- **O app não se atualiza sozinho:** o jogo vai dentro do APK, então uma
+  mudança só aparece no celular depois de instalar o APK novo por cima. O
+  menu do app consulta as Releases (quando há internet) e, se houver versão
+  mais nova, mostra "Versão X disponível" com o botão **Atualizar**.
 
 ### Chave de assinatura
 

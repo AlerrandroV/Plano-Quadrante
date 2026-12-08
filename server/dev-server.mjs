@@ -43,7 +43,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/pq-info.json') {
     res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ server: 'plano-quadrante', app: false, port: PORT, lanUrls: lanUrls(PORT), code: ROOM_CODE, apk: false }));
+    res.end(JSON.stringify({ server: 'plano-quadrante', app: false, port: PORT, lanUrls: lanUrls(PORT), code: ROOM_CODE, apk: false, version: process.env.PQ_VERSION || null }));
     return;
   }
   let rel = decodeURIComponent(url.pathname);
