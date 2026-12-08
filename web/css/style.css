@@ -1023,3 +1023,21 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .update-slot:empty { display: none; }
 .update-banner { grid-template-columns: 1fr auto; align-items: center; font-size: 14px; background: #e6f5ec; box-shadow: none; }
 .update-banner .px-btn { text-decoration: none; white-space: nowrap; }
+
+/* ---------- Jogo das Mentiras */
+.mt-ctl { flex-direction: column; gap: 6px; }
+.mt-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%; }
+.mt-card-btn { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; flex: none; transition: transform .12s; }
+.mt-card-btn:disabled { cursor: default; }
+.mt-card-btn.can:hover { transform: translateY(-2px); }
+.mt-card-btn.sel { transform: translateY(-8px); }
+.mt-card { width: 54px; height: 78px; }
+.mt-wires { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 340px; margin: 4px auto 0; }
+.px-btn.mt-wire { --wire: #e0403a; margin: 0; padding: 10px 0 8px; background: var(--wire); color: #fff; border-bottom-color: rgba(0,0,0,.3);
+  background-image: linear-gradient(90deg, transparent 42%, rgba(255,255,255,.35) 42% 58%, transparent 58%); text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.px-btn.mt-wire:disabled { opacity: .25; background-image: none; text-decoration: line-through; }
+@container ctl (max-height: 190px) {
+  .mt-card { width: 36px; height: 52px; }
+  .mt-card-btn.sel { transform: translateY(-5px); }
+  .mt-ctl { gap: 3px; }
+}

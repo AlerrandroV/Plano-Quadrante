@@ -15,6 +15,7 @@ identidade visual.
 | **Última Carta** (cartas; regras oficiais ou de rua) | 2 a 6 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Pife** (tradicional ou regras da casa) | 2 a 6 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Poker** (Texas Hold'em) | 2 a 8 | sim (só na sala Wi-Fi ou você contra robôs) |
+| **Jogo das Mentiras** (blefe com bomba) | 2 a 4 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Solitário** (paciência; compra 1, 2 ou 3) | 1 | sim |
 
 O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
@@ -160,6 +161,7 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/games/ultima-carta/rules.js, ui.js, cards.js (cartas em vetor), fx.js (efeitos)
   js/games/pife/rules.js, ui.js
   js/games/poker/rules.js, ui.js
+  js/games/mentiras/rules.js, ui.js, cards.js (cartas de Sol/Lua/Estrela e a bomba em vetor)
   js/games/solitario/rules.js, ui.js
   js/ui/cards52.js        baralho francês em vetor (Pife, Poker, Solitário)
   js/bots/                robôs (damas e xadrez: alfa-beta; Domínio da Teia: perigo; dominó: memória e bloqueio; Última Carta: ataque e memória de cores) + Web Worker
@@ -302,6 +304,13 @@ Simulação (2 jogadores, com melé): Médio vence o Fácil em ~67%; Difícil ve
 
 Simulação (mano a mano, 1000 fichas): Médio vence o Fácil em ~88%; Difícil vence o Médio em ~62% e o Fácil em ~82%.
 
+**Jogo das Mentiras** (`web/js/bots/mentiras.js`): o robô vê só a própria mão e quantas cartas cada um jogou. Para duvidar, estima a chance de a jogada anterior ser mentira: das 8 cartas "verdadeiras" da rodada (6 do símbolo + 2 Curingas), tira as que ele tem e as que os outros já disseram ter jogado.
+- **Fácil:** quase não conta cartas, duvida meio no palpite e às vezes mistura uma mentira mesmo tendo cartas certas.
+- **Médio:** conta as cartas e blefa com até 2 cartas.
+- **Difícil:** conta tudo, blefa com 1 carta só, fica mais cauteloso quando a própria bomba tem poucos fios e duvida de quem está prestes a ficar imune.
+
+Simulação (mano a mano): Médio vence o Fácil em ~80%; Difícil vence o Médio em ~90%.
+
 ## Dominó
 
 Dominó duplo-seis (28 peças), de 2 a 4 jogadores, 7 peças para cada um.
@@ -389,6 +398,19 @@ Texas Hold'em sem limite, de 2 a 8 jogadores.
 - **Na vez:** desistir, passar, pagar, apostar ou aumentar (no mínimo o último aumento) ou all-in. O painel de aumento tem atalhos: mínimo, ½ pote, pote e tudo.
 - **Showdown:** quem chega até o fim mostra as cartas (só essas são enviadas aos outros celulares). All-in com menos fichas cria **potes paralelos**: cada um só disputa o que cobriu. Empate divide o pote.
 - **Fim:** quem fica sem fichas sai. Vence quem ficar com todas, ou quem tiver mais depois de 20 mãos (opção).
+
+## Jogo das Mentiras
+
+Blefe e eliminação para 2 a 4 jogadores. Mecânica inspirada em jogos de "festa das mentiras", com nome, cartas e visual próprios.
+
+- **Cartas:** 20 no total: 6 Sóis, 6 Luas, 6 Estrelas e 2 Curingas (o Curinga vale como o símbolo da rodada).
+- **Bomba:** cada jogador tem uma bomba com 6 fios; 1 explode e 5 são seguros, e ninguém sabe qual é qual.
+- **Rodada:** todos recebem 5 cartas e é sorteada a **carta da mesa** (Sol, Lua ou Estrela).
+- **Na vez:** jogue de 1 a 3 cartas viradas para baixo dizendo que são do símbolo da mesa (verdade ou blefe), **ou** diga **"Mentiroso!"** para a jogada de quem jogou logo antes.
+- **Revelação:** se alguma carta não é do símbolo nem Curinga, quem jogou corta um fio; se todas são certas, quem duvidou corta. Fio seguro: rodada nova (cartas embaralhadas e nova carta da mesa), começando por quem cortou. Fio que explode: o jogador está fora.
+- **Imunidade:** quem joga a última carta e ninguém duvida fica imune até o fim da rodada. Se só sobrar um jogador com cartas, ele é obrigado a duvidar.
+- **Vitória:** o último sobrevivente.
+- **Na tela:** a mesa mostra a carta da mesa, o monte (a última jogada com a cor de quem jogou e o que foi dito) e, no duelo, as cartas viradas uma a uma com ✓/✗, o veredito e a bomba de quem perdeu. Para cortar, você escolhe um dos 6 fios coloridos. Só as cartas desafiadas vão para os outros celulares; o fio que explode só é revelado quando explode.
 
 ## Solitário
 

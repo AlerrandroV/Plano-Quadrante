@@ -31,6 +31,9 @@ import * as pifeRules from './pife/rules.js';
 import * as pifeUi from './pife/ui.js';
 import * as pokerRules from './poker/rules.js';
 import * as pokerUi from './poker/ui.js';
+import * as mtRules from './mentiras/rules.js';
+import * as mtUi from './mentiras/ui.js';
+import { drawMCard, drawBomb } from './mentiras/cards.js';
 import * as solRules from './solitario/rules.js';
 import * as solUi from './solitario/ui.js';
 import { drawCard52, codeOf, JOKER } from '../ui/cards52.js';
@@ -134,6 +137,20 @@ export const GAMES = [
     options: pokerRules.OPTIONS,
     seatHint: () => '',
     art: artPoker,
+  },
+  {
+    ...mtRules,
+    render: mtUi.render,
+    pace: mtUi.pace,
+    help: mtUi.RULES,
+    id: 'mentiras',
+    category: 'cartas',
+    name: 'Jogo das Mentiras',
+    kind: 'Cartas · blefe com bomba',
+    spectators: true,
+    noSharedScreen: true,
+    seatHint: () => '',
+    art: artMentiras,
   },
   {
     ...solRules,
@@ -330,6 +347,16 @@ function artPoker(g) {
   stack(72, 9, '#f2546b', '#ffa3b0');
   stack(96, 6, '#4a8cff', '#9ec3ff');
   stack(84, 3, '#4cb884', '#bfe6cf');
+}
+
+function artMentiras(g) {
+  feltArt(g, '#8fe3bd', '#36b97f', '#279c69');
+  // Carta da mesa, cartas fechadas (o blefe) e a bomba com os fios.
+  drawMCard(g, 6, 8, 'lua');
+  drawMCard(g, 34, 22, 0, { back: true });
+  drawMCard(g, 40, 18, 0, { back: true });
+  drawMCard(g, 46, 14, 'curinga');
+  drawBomb(g, 84, 40, 38, 26, { cut: [1, 4] });
 }
 
 function artSolitario(g) {
