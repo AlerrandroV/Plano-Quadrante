@@ -11,6 +11,7 @@ import { catalog, colorButton, gameArt, scoreboard, openScoreboard, recordResult
 import { firstFree, isColor } from '../ui/colors.js';
 import { BOT_LEVELS, levelLabel, hasBot } from '../bots/index.js';
 import { botDriver } from '../bots/driver.js';
+import { createChat, cleanChat, chatLimiter, CHAT_KEEP } from '../ui/chat.js';
 
 const HOST_ID = 'host';
 const SAVE_KEY = 'pq-room';
@@ -28,8 +29,13 @@ export function startHost(root, env, { onExit = null } = {}) {
   let tab = 'convidar';
   let exited = false;
   const statusEl = h('span', { class: 'status' });
+  let chatLog = [];          // mensagens do chat da sala
+  let chatSeq = 0;
+  const chatAllowed = chatLimiter();
 
   restore();
+  const chat = createChat({ meId: HOST_ID, onSend: (text) => postChat(host, text) });
+  chat.setLog(chatLog);
 
   // Os robôs da sala rodam AQUI, no aparelho do mestre.
   let driver = null;
@@ -112,13 +118,28 @@ export function startHost(root, env, { onExit = null } = {}) {
       if (typeof data.name === 'string') c.name = clean(data.name) || c.name;
       // Cor das peças: só se ninguém mais estiver com ela.
       if (isColor(data.color) && !takenBy(id).includes(data.color)) c.color = data.color;
+      // Quem chega (ou reconecta) recebe a conversa até aqui.
+      relay.send({ t: 'send', to: id, data: { type: 'chat', all: chatLog } });
       if (match && inMatch(id) && match.state.phase !== 'over') {
         // Durante a partida, o nome muda, mas a cor fica a da partida.
         match.state = { ...match.state, players: match.state.players.map((p) => (p.id === id ? { ...p, name: c.name } : p)) };
       }
+    } else if (data.type === 'chat') {
+      postChat(c, data.text);
     } else if (data.type === 'action' && match) {
       applyAction(id, data.action);
     }
+  }
+
+  /** Mensagem nova no chat: o mestre numera e repassa a todos. */
+  function postChat(member, text) {
+    const t = cleanChat(text);
+    if (!t || !chatAllowed(member.id)) return;
+    const msg = { n: ++chatSeq, id: member.id, name: member.name, color: member.color, text: t, at: Date.now() };
+    chatLog = [...chatLog, msg].slice(-CHAT_KEEP);
+    relay.send({ t: 'broadcast', data: { type: 'chat', add: msg } });
+    chat.add(msg);
+    persist();
   }
 
   function applyAction(playerId, action) {
@@ -213,7 +234,7 @@ export function startHost(root, env, { onExit = null } = {}) {
   // Se a página recarregar (ex.: app voltou do segundo plano), recupera tudo.
   function persist() {
     store.set(SAVE_KEY, JSON.stringify({
-      at: Date.now(), gameId, gameOpts, match, scores: scoreList(),
+      at: Date.now(), gameId, gameOpts, match, scores: scoreList(), chat: chatLog,
       clients: [...clients.values()].map(({ id, name, color, role }) => ({ id, name, color, role })),
       robots: [...robots.values()],
     }));
@@ -225,6 +246,7 @@ export function startHost(root, env, { onExit = null } = {}) {
       if (getGame(saved.gameId)) gameId = saved.gameId;
       Object.assign(gameOpts, saved.gameOpts || {});
       for (const r of saved.scores || []) scores.set(r.id, r);
+      if (Array.isArray(saved.chat)) { chatLog = saved.chat.slice(-CHAT_KEEP); chatSeq = chatLog.reduce((m, x) => Math.max(m, x.n || 0), 0); }
       for (const c of saved.clients || []) clients.set(c.id, { ...c, online: false });
       for (const r of saved.robots || []) robots.set(r.id, { ...r, online: true });
       if (saved.match && getGame(saved.match.gameId) && Date.now() - saved.at < 30 * 60 * 1000) match = saved.match;
@@ -309,7 +331,7 @@ export function startHost(root, env, { onExit = null } = {}) {
     mount(root,
       h('div', { class: 'toolbar' },
         onExit ? h('button', { class: 'btn ghost', onclick: exitRoom }, '< Menu') : h('span'),
-        statusEl),
+        h('span', { class: 'tools' }, statusEl, chat.button())),
       h('nav', { class: 'tabs', 'aria-label': 'Seções da sala' }, tabs.map(([id, label]) => h('button', {
         class: 'tab' + (tab === id ? ' on' : ''), 'aria-pressed': String(tab === id),
         onclick: () => { tab = id; drawLobby(); },
@@ -324,6 +346,7 @@ export function startHost(root, env, { onExit = null } = {}) {
   async function exitRoom() {
     if (clients.size && !(await ask('Fechar a sala? Os jogadores conectados vão sair.'))) return;
     exited = true;
+    chat.destroy();
     driver?.stop();
     relay.close();
     onExit();
@@ -332,13 +355,14 @@ export function startHost(root, env, { onExit = null } = {}) {
   function drawGame() {
     const g = getGame(match.gameId);
     const area = h('section', { class: 'game' });
-    const offline = match.state.players.filter((p) => p.id !== HOST_ID && !clients.get(p.id)?.online);
+    const offline = match.state.players.filter((p) => p.id !== HOST_ID && !robots.has(p.id) && !clients.get(p.id)?.online);
     const watching = online().filter((m) => !inMatch(m.id)).length;
     mount(root,
       h('div', { class: 'toolbar' },
         h('button', { class: 'btn ghost', onclick: backToLobby }, '< Sala'),
         h('span', { class: 'tools' },
           watching ? h('span', { class: 'status' }, `Assistindo: ${watching}`) : null,
+          chat.button(),
           menuButton([{ label: 'Placar da sala', onClick: () => openScoreboard(scoreList()) }]))),
       offline.length ? h('p', { class: 'warn' }, `Desconectado: ${offline.map((p) => p.name).join(', ')}`) : null,
       area);

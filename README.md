@@ -31,7 +31,7 @@ O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
 5+). Vale no catálogo da mesma tela e no da sala Wi-Fi; o filtro fica
 lembrado no aparelho, e o jogo já escolhido na sala aparece sempre.
 
-**Tela inicial no celular:** sem cartões ("bolhas") ocupando espaço.
+**Celular sem "bolhas":** em todas as telas (menu, preparação, sala de espera, placar e catálogo), as seções ficam direto no fundo, separadas por uma linha fina, e os jogos aparecem em 3 colunas, sem caixa em volta. No computador, tudo continua em cartões. Na tela inicial:
 - O **cabeçalho fica fixo** e traz o **placar** numa faixa (peão, nome e vitórias de cada um; rola para o lado quando há muita gente, com "Zerar" no fim). Ele continua visível enquanto você arrasta a lista de jogos.
 - No site, o botão **Baixar app** fica no cabeçalho, no lugar do selo "Mesma tela".
 - Os jogos ficam direto no fundo, em **3 colunas** (mais colunas com o celular deitado).
@@ -110,6 +110,16 @@ dizem coisas diferentes. Estas foram as escolhas (todas marcadas com
 Se a tela de alguém apagar ou a página recarregar, a pessoa volta para o mesmo
 lugar na partida.
 
+**Chat da sala:** em todos os jogos, na sala de espera e durante a partida,
+o botão **Chat** abre uma janela por cima do jogo (no celular, uma folha que
+sobe de baixo) com frases rápidas (*Boa jogada!*, *Sua vez!*, *Kkkk*...) e um
+campo para escrever. Com a janela fechada, a mensagem nova aparece num aviso
+rápido no alto e o botão mostra quantas não foram lidas. O mestre da sala
+recebe, limpa (sem quebras nem caracteres invisíveis, até 200 letras; o texto
+nunca vira HTML) e repassa a todos; no máximo 5 mensagens a cada 5 s por
+pessoa. Quem entra ou reconecta recebe as últimas 60 mensagens. O servidor
+(app ou PC) só repassa, então nada muda no app Android.
+
 Durante a partida, o botão **Tela cheia** esconde o cabeçalho (e, onde o
 navegador permite, as barras do navegador). No app, as barras do Android
 ficam escondidas automaticamente; deslize da borda para vê-las.
@@ -156,6 +166,7 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/ui/table.js          "mesa" comum: grade simétrica, painéis, registro, ajuda
   js/ui/platform.js       catálogo (com filtros), seletor de cores, placar (cartão ou faixa)
   js/ui/topbar.js         cabeçalho: cada tela pode pôr uma ação e uma faixa (placar)
+  js/ui/chat.js           chat da sala (janela, aviso, não lidas); regras em js/net/chat-rules.js
   js/ui/colors.js         as 10 cores e a regra de cores únicas
   js/games/domino/rules.js, ui.js
   js/games/ultima-carta/rules.js, ui.js, cards.js (cartas em vetor), fx.js (efeitos)
