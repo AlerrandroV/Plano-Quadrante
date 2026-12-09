@@ -68,6 +68,41 @@ export function apkDownloadUrl() {
   };
 }
 
+/** Compara versões "0.1.25" (true se `a` for mais nova que `b`). */
+export function isNewer(a, b) {
+  const pa = String(a).replace(/^v/, '').split('.').map(Number);
+  const pb = String(b).replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+/**
+ * Versão mais nova publicada nas Releases (precisa de internet; sem ela,
+ * devolve null em silêncio). { version: '0.1.26', apk, page }
+ */
+export async function latestRelease() {
+  const { owner, repo } = { owner: 'AlerrandroV', repo: 'Plano-Quadrante' };
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, {
+      cache: 'no-store', signal: ctrl.signal, headers: { Accept: 'application/vnd.github+json' },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const rel = await res.json();
+    const asset = (rel.assets || []).find((a) => a.name.endsWith('.apk'));
+    if (!rel.tag_name || !asset) return null;
+    return { version: rel.tag_name.replace(/^v/, ''), apk: asset.browser_download_url, page: rel.html_url };
+  } catch {
+    return null;
+  }
+}
+
 // ------------------------------------------------- app Android x navegador
 const APP_PACKAGE = 'io.github.alerrandrov.planoquadrante';
 

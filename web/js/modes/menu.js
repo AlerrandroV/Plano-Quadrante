@@ -7,16 +7,29 @@
 import { h, mount } from '../ui/dom.js';
 import { startLocal } from './local.js';
 import { startHost } from './host.js';
-import { appBridge } from '../env.js';
+import { appBridge, latestRelease, isNewer } from '../env.js';
 import { sfx } from '../ui/sound.js';
 
 export function startAppMenu(root, env, setBadge) {
   const bridge = appBridge();
   const canScan = !!bridge && typeof bridge.startScan === 'function';
 
+  // Aviso de versão nova: o app não se atualiza sozinho (o APK vem das
+  // Releases do GitHub), então avisa no menu quando há internet.
+  const updateSlot = h('div', { class: 'update-slot' });
+  const current = env.server?.version;
+  if (current) {
+    latestRelease().then((rel) => {
+      if (!rel || !isNewer(rel.version, current)) return;
+      updateSlot.replaceChildren(h('aside', { class: 'card update-banner' },
+        h('p', {}, h('strong', {}, `Versão ${rel.version} disponível`), ` (você tem a ${current}). Baixe e instale por cima: o placar e as preferências continuam.`),
+        h('a', { class: 'px-btn primary', href: rel.apk }, 'Atualizar')));
+    });
+  }
+
   function menu() {
     setBadge('Menu');
-    mount(root, h('section', { class: 'card menu' },
+    mount(root, updateSlot, h('section', { class: 'card menu' },
       h('h2', {}, 'Como vão jogar?'),
       choice('Mesma tela', 'Todos no mesmo aparelho, passando a vez.', () => {
         setBadge('Mesma tela');

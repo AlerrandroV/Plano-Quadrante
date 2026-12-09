@@ -8,6 +8,7 @@ import { askText } from '../ui/modal.js';
 import { getGame, capacityText, optionsText } from '../games/index.js';
 import { colorPicker, gameArt, scoreboard, openScoreboard, pawnBadge } from '../ui/platform.js';
 import { isColor } from '../ui/colors.js';
+import { createChat } from '../ui/chat.js';
 import { isInApp, isAndroidBrowser, appBridge, openInAppUrl, apkDownloadUrl } from '../env.js';
 
 export function startPlayer(root, env = {}) {
@@ -74,6 +75,7 @@ export function startPlayer(root, env = {}) {
     let last = null;
     let scores = [];
     const wantColor = () => (isColor(store.get('pq-color')) ? store.get('pq-color') : null);
+    const chat = createChat({ meId: id, onSend: (text) => relay.send({ type: 'chat', text }) });
     const hello = () => relay.send({ type: 'hello', name: store.get('pq-name', name), color: wantColor() });
 
     const relay = connectRelay({
@@ -88,6 +90,11 @@ export function startPlayer(root, env = {}) {
           mount(area, h('section', { class: 'card center' },
             h('h2', {}, 'O mestre da sala saiu'),
             h('p', { class: 'muted' }, 'Aguardando ele voltar… Se não voltar, peça um novo QR code.')));
+          return;
+        }
+        if (msg.type === 'chat') {
+          if (msg.all) chat.setLog(msg.all);
+          if (msg.add) chat.add(msg.add);
           return;
         }
         if (msg.type === '_full') {
@@ -154,12 +161,12 @@ export function startPlayer(root, env = {}) {
     mount(root,
       h('div', { class: 'toolbar' },
         statusEl,
-        menuButton([
+        h('span', { class: 'tools' }, chat.button(), menuButton([
           { label: 'Trocar meu nome', onClick: rename },
           { label: 'Placar da sala', onClick: () => openScoreboard(scores) },
           // Dentro do app, entrando na sala de outro celular: voltar ao próprio menu.
-          ...(isInApp() ? [{ label: 'Sair da sala (voltar ao app)', onClick: () => { relay.close(); appBridge().home(); } }] : []),
-        ])),
+          ...(isInApp() ? [{ label: 'Sair da sala (voltar ao app)', onClick: () => { relay.close(); chat.destroy(); appBridge().home(); } }] : []),
+        ]))),
       area);
   }
 }

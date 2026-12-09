@@ -48,6 +48,7 @@ public class LocalServer extends NanoWSD {
     private final AssetManager assets;
     private final int port;
     private final String apkPath; // o próprio APK instalado (para quem quiser baixar)
+    private final String version; // versão do app (ex.: 0.1.25), para avisar de atualização
     private final String code = String.format("%04d", new SecureRandom().nextInt(10000));
     private final RoomBeacon beacon;
     private final Object lock = new Object();
@@ -56,14 +57,15 @@ public class LocalServer extends NanoWSD {
     private ScheduledExecutorService pinger;
 
     public LocalServer(AssetManager assets, int port) {
-        this(assets, port, null);
+        this(assets, port, null, null);
     }
 
-    public LocalServer(AssetManager assets, int port, String apkPath) {
+    public LocalServer(AssetManager assets, int port, String apkPath, String version) {
         super(port);
         this.assets = assets;
         this.port = port;
         this.apkPath = apkPath;
+        this.version = version;
         this.beacon = new RoomBeacon(code, port);
     }
 
@@ -137,6 +139,7 @@ public class LocalServer extends NanoWSD {
             o.put("app", true);
             o.put("code", code);
             o.put("apk", apkPath != null);
+            o.put("version", version);
             o.put("port", port);
             JSONArray urls = new JSONArray();
             for (String ip : lanAddresses()) urls.put("http://" + ip + ":" + port + "/");

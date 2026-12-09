@@ -215,6 +215,13 @@ const ICONS = {
     circle(g, 8.5, 9, 3.2); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(3.5, 20); g.quadraticCurveTo(3.5, 13.5, 8.5, 13.5); g.quadraticCurveTo(13.5, 13.5, 13.5, 20); g.closePath(); g.fill(); g.stroke();
   },
+  // Bomba (fios restantes).
+  bomba(g) {
+    circle(g, 11, 14, 7); g.fillStyle = '#44554c'; g.fill(); g.stroke();
+    roundRect(g, 13, 5, 5, 4, 1); g.fillStyle = '#c9d6cf'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(17.5, 5); g.quadraticCurveTo(19, 2, 21.5, 2.5); g.stroke();
+    g.fillStyle = '#fff'; circle(g, 8.5, 11.5, 1.8); g.fill();
+  },
   // Troféu.
   trofeu(g) {
     g.beginPath(); g.moveTo(6, 4); g.lineTo(18, 4); g.lineTo(17, 10); g.quadraticCurveTo(12, 15, 7, 10); g.closePath();

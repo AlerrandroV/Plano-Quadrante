@@ -1018,3 +1018,88 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   body:has(.home) .topbar .topbar-row h1 { display: none; }
   .home .catalog-filter { flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
 }
+
+/* Aviso de versão nova do app (menu do app) */
+.update-slot:empty { display: none; }
+.update-banner { grid-template-columns: 1fr auto; align-items: center; font-size: 14px; background: #e6f5ec; box-shadow: none; }
+.update-banner .px-btn { text-decoration: none; white-space: nowrap; }
+
+/* ---------- Jogo das Mentiras */
+.mt-ctl { flex-direction: column; gap: 6px; }
+.mt-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%; }
+.mt-card-btn { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; flex: none; transition: transform .12s; }
+.mt-card-btn:disabled { cursor: default; }
+.mt-card-btn.can:hover { transform: translateY(-2px); }
+.mt-card-btn.sel { transform: translateY(-8px); }
+.mt-card { width: 54px; height: 78px; }
+.mt-wires { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 340px; margin: 4px auto 0; }
+.px-btn.mt-wire { --wire: #e0403a; margin: 0; padding: 10px 0 8px; background: var(--wire); color: #fff; border-bottom-color: rgba(0,0,0,.3);
+  background-image: linear-gradient(90deg, transparent 42%, rgba(255,255,255,.35) 42% 58%, transparent 58%); text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.px-btn.mt-wire:disabled { opacity: .25; background-image: none; text-decoration: line-through; }
+@container ctl (max-height: 190px) {
+  .mt-card { width: 36px; height: 52px; }
+  .mt-card-btn.sel { transform: translateY(-5px); }
+  .mt-ctl { gap: 3px; }
+}
+
+/* Celular: nada de "bolhas" em nenhuma tela (menu, preparação, sala,
+   placar, catálogo). As seções ficam direto no fundo, separadas por uma
+   linha fina. No computador, tudo continua em cartões. */
+@media (max-width: 700px), (max-height: 520px) {
+  .card { background: none; box-shadow: none; border-radius: 0; padding: 4px 0; margin: 0; }
+  .card + .card, .lobby > .card ~ .card, .lobby > .card ~ div > .card { border-top: 1px solid var(--line); padding-top: 14px; }
+  .lobby, .setup { gap: 10px; }
+  .update-banner { background: #e6f5ec; border-radius: 14px; padding: 10px 12px; }
+  .game-card, .home .game-card { background: none; box-shadow: none; padding: 0 0 4px; border-radius: 0; }
+  .game-card:hover { transform: none; box-shadow: none; }
+  .game-card .game-art { border-radius: 12px; }
+  .game-card.selected { background: none; box-shadow: none; }
+  .game-card.selected .game-art { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .game-card.selected .game-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .room-footer { background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--line); }
+  .catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .game-card { margin: 0; gap: 3px; min-width: 0; }
+  .catalog .game-art { width: 100%; height: auto; aspect-ratio: 128 / 80; }
+  .catalog .game-name { font-size: 13px; line-height: 1.15; }
+  .catalog .game-cap { font-size: 11.5px; }
+}
+@media (max-height: 520px) and (min-width: 701px) {
+  .catalog { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+
+/* ---------- Chat da sala (Wi-Fi) */
+.chat-btn { position: relative; }
+.chat-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  background: var(--danger); color: #fff; font: 700 11px/18px var(--text); text-align: center; }
+.chat-badge[hidden] { display: none; }
+.chat-panel { position: fixed; z-index: 70; right: 16px; bottom: 16px; width: min(360px, calc(100vw - 32px)); max-height: min(520px, calc(100dvh - 32px));
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #ffffff; border-radius: 22px; box-shadow: 0 16px 40px rgba(20,80,50,.25); color: var(--white); }
+.chat-panel[hidden] { display: none; }
+.chat-head { display: flex; justify-content: space-between; align-items: center; }
+.chat-head strong { color: var(--gold); font: 600 17px/1 var(--title); }
+.chat-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 80px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; overscroll-behavior: contain; }
+.chat-empty { margin: 0; font-size: 14px; }
+.chat-empty[hidden] { display: none; }
+.chat-msg { align-self: flex-start; max-width: 85%; padding: 6px 10px; border-radius: 14px 14px 14px 4px; background: var(--night); font-size: 15px; line-height: 1.3; overflow-wrap: anywhere;
+  -webkit-user-select: text; user-select: text; }
+.chat-msg.mine { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--gold); color: #fff; }
+.chat-name { display: block; font: 700 12px/1.2 var(--text); }
+.chat-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.chat-quick::-webkit-scrollbar { display: none; }
+.chat-quick .chip { flex: none; font-size: 13px; padding: 4px 10px; min-height: 30px; }
+.chat-form { display: flex; gap: 6px; flex: none; }
+.chat-form input { flex: 1; min-width: 0; }
+.chat-form .px-btn { margin: 0; }
+.chat-toast { position: fixed; z-index: 69; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(420px, calc(100vw - 32px));
+  padding: 8px 14px; border-radius: 16px; background: #ffffff; box-shadow: 0 8px 24px rgba(20,80,50,.22); color: var(--white); font-size: 14px; line-height: 1.3;
+  pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-toast[hidden] { display: none; }
+.chat-toast.show { animation: chat-toast 3.8s ease forwards; }
+@keyframes chat-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+/* Celular: o chat vira uma folha que sobe da parte de baixo. */
+@media (max-width: 700px) {
+  .chat-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 72dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 520px) and (min-width: 701px) {
+  .chat-panel { top: 8px; bottom: 8px; right: 8px; max-height: none; }
+}
