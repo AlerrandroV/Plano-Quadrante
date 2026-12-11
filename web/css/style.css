@@ -942,7 +942,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .pq-tag.lead { background: var(--mint); color: #fff; }
 
 /* Filtros do catálogo */
-.catalog-wrap { display: flex; flex-direction: column; gap: 10px; }
+.catalog-wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .catalog-filter { display: flex; flex-direction: column; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chips-label { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 13px; color: var(--fog); margin-right: 2px; }
@@ -1006,8 +1006,9 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .home .game-name { font-size: 13px; line-height: 1.15; }
   .home .game-cap { font-size: 11.5px; }
   .home .game-note { font-size: 11px; }
-  .home .catalog-filter { gap: 6px; }
-  .home .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .home .catalog-filter { gap: 6px; min-width: 0; }
+  /* A fila de filtros rola sozinha (sem empurrar a página para o lado). */
+  .home .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
   .home .chips::-webkit-scrollbar { display: none; }
   .home .chip { font-size: 13px; padding: 4px 11px; min-height: 32px; flex: none; }
 }

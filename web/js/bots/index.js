@@ -10,6 +10,11 @@ import * as pife from './pife.js';
 import * as poker from './poker.js';
 import * as xadrez from './xadrez.js';
 import * as mentiras from './mentiras.js';
+import * as velha from './velha.js';
+import * as ludo from './ludo.js';
+import * as forca from './forca.js';
+import * as memoria from './memoria.js';
+import * as cores from './cores.js';
 
 export const BOT_LEVELS = [
   { id: 'facil', label: 'Fácil' },
@@ -21,7 +26,7 @@ export function levelLabel(level) {
   return BOT_LEVELS.find((l) => l.id === level)?.label || level;
 }
 
-const BOTS = { damas, 'dominio-da-teia': teia, domino, 'ultima-carta': ultima, pife, poker, xadrez, mentiras };
+const BOTS = { damas, 'dominio-da-teia': teia, domino, 'ultima-carta': ultima, pife, poker, xadrez, mentiras, velha, ludo, forca, memoria, cores };
 
 export function hasBot(gameId) {
   return !!BOTS[gameId];
