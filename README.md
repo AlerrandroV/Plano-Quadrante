@@ -31,7 +31,7 @@ O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
 5+). Vale no catálogo da mesma tela e no da sala Wi-Fi; o filtro fica
 lembrado no aparelho, e o jogo já escolhido na sala aparece sempre.
 
-**Celular sem "bolhas":** em todas as telas (menu, preparação, sala de espera, placar e catálogo), as seções ficam direto no fundo, separadas por uma linha fina, e os jogos aparecem em 3 colunas, sem caixa em volta. No computador, tudo continua em cartões. Na tela inicial:
+**Celular sem "bolhas":** vale para telas estreitas e para qualquer tela de toque de até 960 px (muitos Android com "tamanho de exibição" pequeno têm mais de 700 px de largura em CSS). Em todas as telas (menu, preparação, sala de espera, placar e catálogo), as seções ficam direto no fundo, separadas por uma linha fina, e os jogos aparecem em 3 colunas, sem caixa em volta. No computador, tudo continua em cartões. Na tela inicial:
 - O **cabeçalho fica fixo** e traz o **placar** numa faixa (peão, nome e vitórias de cada um; rola para o lado quando há muita gente, com "Zerar" no fim). Ele continua visível enquanto você arrasta a lista de jogos.
 - No site, o botão **Baixar app** fica no cabeçalho, no lugar do selo "Mesma tela".
 - Os jogos ficam direto no fundo, em **3 colunas** (mais colunas com o celular deitado).
