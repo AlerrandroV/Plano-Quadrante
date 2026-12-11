@@ -123,3 +123,13 @@ export function sfx(name) {
 }
 
 export const SOUND_NAMES = Object.keys(SOUNDS);
+
+/** Nota musical (Siga as Cores): frequência em Hz, duração em ms. */
+export function note(freq, ms = 300) {
+  if (muted) return;
+  const a = audio();
+  if (!a || a.state !== 'running') return;
+  const t = a.currentTime + 0.01;
+  tone(t, { freq, dur: ms / 1000, type: 'triangle', vol: 0.55 });
+  tone(t, { freq: freq * 2, dur: ms / 1000, type: 'pulse', duty: 0.25, vol: 0.12 });
+}

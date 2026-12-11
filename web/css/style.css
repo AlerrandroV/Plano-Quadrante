@@ -942,7 +942,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .pq-tag.lead { background: var(--mint); color: #fff; }
 
 /* Filtros do catálogo */
-.catalog-wrap { display: flex; flex-direction: column; gap: 10px; }
+.catalog-wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .catalog-filter { display: flex; flex-direction: column; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chips-label { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 13px; color: var(--fog); margin-right: 2px; }
@@ -984,16 +984,19 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   font: 700 12px var(--text); color: var(--fog); text-decoration: underline;
 }
 
+/* Celular = tela estreita OU tela de toque de até 960 px em qualquer lado.
+   (Muitos Android, com "tamanho de exibição" pequeno, têm 720 px ou mais de
+   largura em CSS; só pela largura, eles caíam no layout de computador.) */
 /* Celular (em pé ou deitado): menos "bolhas" na tela inicial. O placar e o
    "Baixar app" vão para o cabeçalho fixo; os jogos ficam direto no fundo,
    em 3 colunas. No computador, tudo continua em cartões. */
-@media (max-width: 700px), (max-height: 520px) {
+@media (max-width: 700px), (max-height: 520px), (pointer: coarse) and (max-width: 960px), (pointer: coarse) and (max-height: 960px) {
   .only-wide { display: none !important; }
   .topbar.has-action .badge { display: none; }
   .top-action { display: block; }
   .top-strip { display: block; }
   body:has(.home) .topbar { display: grid; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 8px; }
-  main:has(.home) { justify-content: flex-start; padding-top: 10px; }
+  main:has(.home) { justify-content: flex-start; padding-top: 10px; max-width: none; }
   main:has(.home) > :first-child, main:has(.home) > :last-child { margin-top: 0; margin-bottom: 0; }
   .card.home { background: none; box-shadow: none; padding: 0; margin: 0; gap: 10px; border-radius: 0; }
   .card.home > h2 { display: none; }
@@ -1003,13 +1006,14 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .home .game-name { font-size: 13px; line-height: 1.15; }
   .home .game-cap { font-size: 11.5px; }
   .home .game-note { font-size: 11px; }
-  .home .catalog-filter { gap: 6px; }
-  .home .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .home .catalog-filter { gap: 6px; min-width: 0; }
+  /* A fila de filtros rola sozinha (sem empurrar a página para o lado). */
+  .home .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
   .home .chips::-webkit-scrollbar { display: none; }
   .home .chip { font-size: 13px; padding: 4px 11px; min-height: 32px; flex: none; }
 }
 /* Celular deitado: mais colunas, o cabeçalho com o placar numa linha só. */
-@media (max-height: 520px) and (min-width: 701px) {
+@media (min-width: 701px) and (max-height: 520px), (min-width: 701px) and (pointer: coarse) and (max-height: 960px) {
   .home .catalog { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   main:has(.home) { max-width: 980px; }
   body:has(.home) .topbar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; }
@@ -1045,7 +1049,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 /* Celular: nada de "bolhas" em nenhuma tela (menu, preparação, sala,
    placar, catálogo). As seções ficam direto no fundo, separadas por uma
    linha fina. No computador, tudo continua em cartões. */
-@media (max-width: 700px), (max-height: 520px) {
+@media (max-width: 700px), (max-height: 520px), (pointer: coarse) and (max-width: 960px), (pointer: coarse) and (max-height: 960px) {
   .card { background: none; box-shadow: none; border-radius: 0; padding: 4px 0; margin: 0; }
   .card + .card, .lobby > .card ~ .card, .lobby > .card ~ div > .card { border-top: 1px solid var(--line); padding-top: 14px; }
   .lobby, .setup { gap: 10px; }
@@ -1063,7 +1067,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .catalog .game-name { font-size: 13px; line-height: 1.15; }
   .catalog .game-cap { font-size: 11.5px; }
 }
-@media (max-height: 520px) and (min-width: 701px) {
+@media (min-width: 701px) and (max-height: 520px), (min-width: 701px) and (pointer: coarse) and (max-height: 960px) {
   .catalog { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
 
@@ -1097,9 +1101,9 @@ input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .chat-toast.show { animation: chat-toast 3.8s ease forwards; }
 @keyframes chat-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 /* Celular: o chat vira uma folha que sobe da parte de baixo. */
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (max-width: 960px) {
   .chat-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 72dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
-@media (max-height: 520px) and (min-width: 701px) {
+@media (min-width: 701px) and (max-height: 520px), (min-width: 701px) and (pointer: coarse) and (max-height: 960px) {
   .chat-panel { top: 8px; bottom: 8px; right: 8px; max-height: none; }
 }

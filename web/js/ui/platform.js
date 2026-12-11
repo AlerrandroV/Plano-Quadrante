@@ -48,6 +48,8 @@ export function catalog({ selectedId = null, onPick, notes = {} }) {
     draw();
   };
   function draw() {
+    // A fila de tipos rola sozinha no celular: guarda a posição ao redesenhar.
+    const prevScroll = bar.querySelector('.chips')?.scrollLeft || 0;
     bar.replaceChildren(
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Tipo de jogo' },
         chip('Todos', !filter.cat, () => set('cat', null)),
@@ -55,6 +57,15 @@ export function catalog({ selectedId = null, onPick, notes = {} }) {
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Quantidade de jogadores' },
         h('span', { class: 'chips-label' }, statIcon('jogadores'), 'Jogadores'),
         PLAYER_FILTERS.map((f) => chip(f.label, filter.players === f.id, () => set('players', f.id)))));
+    const kinds = bar.querySelector('.chips');
+    kinds.scrollLeft = prevScroll;
+    // O filtro escolhido fica à vista (inclusive o lembrado de outra vez).
+    requestAnimationFrame(() => {
+      const on = kinds.querySelector('.chip.on');
+      if (!on || !kinds.isConnected) return;
+      const l = on.offsetLeft - kinds.offsetLeft;
+      if (l < kinds.scrollLeft || l + on.offsetWidth > kinds.scrollLeft + kinds.clientWidth) kinds.scrollLeft = Math.max(0, l - 16);
+    });
     const list = GAMES.filter((g) => g.id === selectedId || matchesFilter(g, filter));
     grid.replaceChildren(...list.map((g) => gameCard(g, { selected: g.id === selectedId, onPick, note: notes[g.id] || '' })));
     if (!list.length) {
@@ -174,7 +185,8 @@ export function optionsPicker(game, value = {}, onChange = null) {
       const on = val(o);
       const names = o.choices.filter((c) => on.includes(c.id)).map((c) => c.label);
       const edit = () => openFlags(o, on, onChange ? (list) => onChange({ ...value, [o.id]: list }) : null);
-      const hint = h('p', { class: 'muted option-hint' }, names.length ? names.join(' · ') : 'Nenhuma: igual às oficiais.');
+      const all = names.length === o.choices.length && o.allHint;
+      const hint = h('p', { class: 'muted option-hint' }, all ? o.allHint : names.length ? names.join(' · ') : o.emptyHint || 'Nenhuma: igual às oficiais.');
       const parent = rows.find((r) => o.showIf && r.id in o.showIf);
       if (parent) {
         // O próprio botão da escolha (ex.: "De rua") mostra quantas valem e

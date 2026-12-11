@@ -17,6 +17,15 @@ identidade visual.
 | **Poker** (Texas Hold'em) | 2 a 8 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Jogo das Mentiras** (blefe com bomba) | 2 a 4 | sim (só na sala Wi-Fi ou você contra robôs) |
 | **Solitário** (paciência; compra 1, 2 ou 3) | 1 | sim |
+| **Jogo da velha** | 2 | sim |
+| **Ludo** (sai com 6, ou com 1 ou 6; 2 ou 4 peões) | 2 a 4 | sim |
+| **Forca** (palavras em português, por tema) | 1 a 4 | sim |
+| **Jogo da memória** (16, 24 ou 36 cartas) | 1 a 4 | sim |
+| **Siga as Cores** (sequência de cores; 4 ou 6 cores) | 1 a 4 | sim |
+| **Sudoku** (fácil, médio, difícil) | 1 | sim |
+| **Campo Minado** (9×9, 12×12, 15×15) | 1 | sim |
+| **Racha-cuca** (4×4, 5×5, 6×6) | 1 | sim |
+| **Encaixe** (blocos que caem) | 1 | sim |
 
 O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
 
@@ -27,11 +36,11 @@ O mesmo código roda de três jeitos, e **descobre sozinho** em qual está:
 | Navegador de um amigo, pelo QR code | **Jogador** ou **espectador** | Basta estar no mesmo Wi-Fi (ou no hotspot de quem criou a sala). Funciona em Android e iPhone, sem instalar nada. |
 
 **Catálogo com filtros:** acima dos jogos, botões filtram por **tipo**
-(Tabuleiro, Cartas, Peças) e por **quantidade de jogadores** (1, 2, 3–4,
-5+). Vale no catálogo da mesma tela e no da sala Wi-Fi; o filtro fica
+(Tabuleiro, Cartas, Peças, Raciocínio, Memória, Ação) e por **quantidade de jogadores** (1, 2, 3–4,
+5+). No celular, a fila de tipos rola para o lado sozinha, sem mexer na página. Vale no catálogo da mesma tela e no da sala Wi-Fi; o filtro fica
 lembrado no aparelho, e o jogo já escolhido na sala aparece sempre.
 
-**Celular sem "bolhas":** em todas as telas (menu, preparação, sala de espera, placar e catálogo), as seções ficam direto no fundo, separadas por uma linha fina, e os jogos aparecem em 3 colunas, sem caixa em volta. No computador, tudo continua em cartões. Na tela inicial:
+**Celular sem "bolhas":** vale para telas estreitas e para qualquer tela de toque de até 960 px (muitos Android com "tamanho de exibição" pequeno têm mais de 700 px de largura em CSS). Em todas as telas (menu, preparação, sala de espera, placar e catálogo), as seções ficam direto no fundo, separadas por uma linha fina, e os jogos aparecem em 3 colunas, sem caixa em volta. No computador, tudo continua em cartões. Na tela inicial:
 - O **cabeçalho fica fixo** e traz o **placar** numa faixa (peão, nome e vitórias de cada um; rola para o lado quando há muita gente, com "Zerar" no fim). Ele continua visível enquanto você arrasta a lista de jogos.
 - No site, o botão **Baixar app** fica no cabeçalho, no lugar do selo "Mesma tela".
 - Os jogos ficam direto no fundo, em **3 colunas** (mais colunas com o celular deitado).
@@ -174,6 +183,11 @@ web/                      a plataforma (HTML/CSS/JS puro, sem build)
   js/games/poker/rules.js, ui.js
   js/games/mentiras/rules.js, ui.js, cards.js (cartas de Sol/Lua/Estrela e a bomba em vetor)
   js/games/solitario/rules.js, ui.js
+  js/games/state.js       funções puras comuns dos jogos novos (clonar, embaralhar, registro, tempo)
+  js/games/kit.js         peças de tela dos jogos novos: mesa em canvas com animação e toque longo, sons por jogada, painel de mensagem, lugares
+  js/games/arts-novos.js  ilustrações do catálogo dos jogos novos, cores das bolhas e o bloco do Encaixe
+  js/games/velha/, ludo/, forca/ (words.js = banco de palavras), memoria/ (icons.js = figuras),
+    sudoku/, minado/, rachacuca/, cores/, encaixe/   rules.js + ui.js cada
   js/ui/cards52.js        baralho francês em vetor (Pife, Poker, Solitário)
   js/bots/                robôs (damas e xadrez: alfa-beta; Domínio da Teia: perigo; dominó: memória e bloqueio; Última Carta: ataque e memória de cores) + Web Worker
   js/ui/modal.js          janelas do próprio jogo (no lugar de confirm/prompt/dialog do navegador)
@@ -231,7 +245,7 @@ funcionar sem mexer na rede.
 
 ## Robôs (jogar contra o computador)
 
-Todos os jogos têm robôs em **3 níveis**:
+Todos os jogos para 2 ou mais pessoas têm robôs em **3 níveis** (os de uma pessoa só, como Sudoku e Encaixe, não precisam):
 - **Na mesma tela:** na preparação, cada lugar alterna *Pessoa → Fácil → Médio → Difícil*.
 - **Na sala Wi-Fi:** o mestre usa *+ Robô* na aba Pessoas. O robô entra como jogador: tem cor, joga ou assiste e conta no placar.
 
@@ -422,6 +436,74 @@ Blefe e eliminação para 2 a 4 jogadores. Mecânica inspirada em jogos de "fest
 - **Imunidade:** quem joga a última carta e ninguém duvida fica imune até o fim da rodada. Se só sobrar um jogador com cartas, ele é obrigado a duvidar.
 - **Vitória:** o último sobrevivente.
 - **Na tela:** a mesa mostra a carta da mesa, o monte (a última jogada com a cor de quem jogou e o que foi dito) e, no duelo, as cartas viradas uma a uma com ✓/✗, o veredito e a bomba de quem perdeu. Para cortar, você escolhe um dos 6 fios coloridos. Só as cartas desafiadas vão para os outros celulares; o fio que explode só é revelado quando explode.
+
+## Jogo da velha
+
+Tabuleiro 3×3: um jogador é X, o outro é O. Três em linha (horizontal, vertical ou diagonal) vence; tabuleiro cheio sem linha é "velha" (empate). A cada partida nova, quem começa troca.
+- **Robôs:** Fácil joga quase ao acaso (mas ganha se puder); Médio ganha, bloqueia e prefere centro e cantos; Difícil calcula tudo (minimax) e nunca perde.
+
+## Ludo
+
+Corrida com um dado para 2 a 4 jogadores (com 2, ficam em cantos opostos).
+- **Sair do canto:** com 6 (ou com 1 ou 6, se escolhido). Opção de **4 ou 2 peões** por jogador (partida completa ou rápida).
+- **Andar:** sentido horário, 52 casas na volta; depois a reta da sua cor (só sua) e o centro, com número **exato**.
+- **Jogar de novo:** ao tirar 6, capturar ou levar um peão ao centro. **Três 6 seguidos** passam a vez.
+- **Captura:** parar numa casa com peão de outra cor manda esse peão de volta ao canto. **Casas seguras:** as 4 saídas e as 4 estrelas.
+- **Na tela:** o dado aparece no canto de quem joga (toque nele ou no botão); os peões que podem andar brilham e o destino fica marcado. Cada um no seu celular vê o próprio canto embaixo.
+- **Robôs:** Fácil move qualquer peão; Médio prefere capturar, chegar ao centro e sair do canto; Difícil pesa captura, perigo (peões rivais até 6 casas atrás), casas seguras e avanço.
+
+## Forca
+
+Todos tentam descobrir a **mesma palavra**, um de cada vez (ou sozinho). O banco tem 280 palavras em 7 temas (animais, comidas, objetos, lugares, profissões, esportes, natureza), com acentos e palavras compostas; na preparação, escolha quais temas entram e quantas palavras (3, 5 ou 8).
+- **Letra certa:** 1 ponto por letra revelada, e joga de novo. **Errada:** mais uma parte do boneco e passa a vez.
+- **Arriscar a palavra:** acertou = 3 pontos + 1 por letra que faltava; errou = duas partes do boneco.
+- **Última letra:** +3 de bônus. **Seis partes:** enforcado, ninguém leva a palavra.
+- **Acentos não contam:** o A revela Á, Ã, Â e À; o C revela o Ç. Espaço e hífen já aparecem.
+- **Vitória:** mais pontos no fim. Sozinho, vence quem acertar pelo menos metade das palavras.
+- **Na tela:** o teclado fica na própria mesa (letras certas em verde, erradas apagadas); no computador dá para digitar. A palavra só vai para os celulares no fim de cada rodada.
+- **Robôs:** veem só a palavra mascarada. Fácil chuta vogais e letras comuns; Médio segue a frequência das letras no português; Difícil, depois de ver algumas letras, pensa nas palavras do tema que combinam.
+
+## Jogo da memória
+
+Pares de figuras (sol, lua, peixe, chave, cogumelo... 18 figuras desenhadas em vetor) em **16, 24 ou 36 cartas**.
+- **Na vez:** vire duas cartas. Par = fica com ele e joga de novo. Não formou par: as duas ficam à mostra até o próximo jogador virar uma carta.
+- **Vitória:** mais pares. Sozinho: achar tudo com o menor número de tentativas (o tempo aparece no fim).
+- As figuras das cartas viradas para baixo nunca vão para os celulares.
+- **Robôs:** lembram das cartas que viram virar: Fácil das últimas 4 (e se confunde), Médio das últimas 10, Difícil das últimas 24.
+
+## Siga as Cores
+
+A mesa acende uma sequência de cores, cada uma com o seu som; repita na mesma ordem. Acertou tudo, a sequência ganha mais uma cor. **4 ou 6 cores**, em bolhas com símbolos diferentes (círculo, triângulo, quadrado, estrela, losango, hexágono), para quem confunde cores.
+- **Sozinho:** vá o mais longe possível; a meta é 12 cores (com 4) ou 9 (com 6).
+- **Em grupo:** cada um repete a sequência na sua vez e ela cresce a cada acerto. Errou, está fora, e o próximo repete a mesma sequência. Vence quem sobrar.
+- **Robôs:** a memória falha mais quanto maior a sequência (e quanto mais fácil o nível).
+
+## Sudoku
+
+Grade 9×9 gerada na hora, sempre com **solução única**: cerca de 40 números dados no Fácil, 32 no Médio e 26 no Difícil.
+- Toque numa casa e depois no número (o teclado fica na mesa). **Notas** põem números pequenos; ao escrever um número, as notas iguais nas vizinhas somem. **Dica** revela a casa escolhida.
+- Número repetido na linha, coluna ou quadrado fica vermelho. O relógio começa no primeiro toque.
+- No computador: setas, números, Delete e N (notas).
+
+## Campo Minado
+
+**9×9 com 10 minas, 12×12 com 22 ou 15×15 com 40.** A primeira casa aberta (e as vizinhas dela) nunca tem mina; casa sem número abre as vizinhas em cascata.
+- **Bandeira:** toque e segure (ou botão direito), ou ligue o "modo bandeira" no alto da mesa.
+- **Número com as bandeiras certas em volta:** tocar nele abre as outras vizinhas.
+- As minas das casas fechadas não vão para quem assiste.
+
+## Racha-cuca
+
+Quebra-cabeça de peças deslizantes em **4×4, 5×5 ou 6×6**, embaralhado por movimentos válidos (sempre tem solução).
+- Toque numa peça da mesma linha ou coluna do espaço: ela e as do caminho deslizam juntas. Cada linha tem uma cor, e a peça no lugar certo ganha um pontinho.
+- Conta jogadas e tempo. No computador, as setas movem as peças.
+
+## Encaixe
+
+Blocos de quatro quadradinhos caem num poço de 10×20; complete linhas inteiras para elas sumirem. Nome e visual próprios (blocos arredondados, "de bala").
+- **Pontos:** 1 linha = 100, 2 = 300, 3 = 500, 4 de uma vez = 800, vezes o nível; descer de uma vez vale 2 por casa. O nível sobe a cada 10 linhas, e a queda acelera. Dá para começar no nível 1, 4 ou 8.
+- **Controles:** cinco botões grandes (esquerda, girar, direita, descer, descer de uma vez); segure para repetir. Tocar no poço também gira. No computador: setas, espaço e P (pausa).
+- Mostra as próximas 3 peças e a sombra de onde a peça vai parar. Fazer **20 linhas** conta como vitória no placar.
 
 ## Solitário
 

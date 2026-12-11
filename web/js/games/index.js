@@ -34,6 +34,25 @@ import * as pokerUi from './poker/ui.js';
 import * as mtRules from './mentiras/rules.js';
 import * as mtUi from './mentiras/ui.js';
 import { drawMCard, drawBomb } from './mentiras/cards.js';
+import * as velhaRules from './velha/rules.js';
+import * as velhaUi from './velha/ui.js';
+import * as ludoRules from './ludo/rules.js';
+import * as ludoUi from './ludo/ui.js';
+import * as forcaRules from './forca/rules.js';
+import * as forcaUi from './forca/ui.js';
+import * as memRules from './memoria/rules.js';
+import * as memUi from './memoria/ui.js';
+import * as sudokuRules from './sudoku/rules.js';
+import * as sudokuUi from './sudoku/ui.js';
+import * as minadoRules from './minado/rules.js';
+import * as minadoUi from './minado/ui.js';
+import * as rcRules from './rachacuca/rules.js';
+import * as rcUi from './rachacuca/ui.js';
+import * as coresRules from './cores/rules.js';
+import * as coresUi from './cores/ui.js';
+import * as encRules from './encaixe/rules.js';
+import * as encUi from './encaixe/ui.js';
+import * as A2 from './arts-novos.js';
 import * as solRules from './solitario/rules.js';
 import * as solUi from './solitario/ui.js';
 import { drawCard52, codeOf, JOKER } from '../ui/cards52.js';
@@ -165,6 +184,127 @@ export const GAMES = [
     seatHint: () => '',
     art: artSolitario,
   },
+  {
+    ...velhaRules,
+    render: velhaUi.render,
+    pace: velhaUi.pace,
+    help: velhaUi.RULES,
+    id: 'velha',
+    category: 'tabuleiro',
+    name: 'Jogo da velha',
+    kind: 'Tabuleiro · 3 em linha',
+    spectators: true,
+    seatHint: (n, i) => (i === 0 ? 'X' : 'O'),
+    art: A2.artVelha,
+  },
+  {
+    ...ludoRules,
+    render: ludoUi.render,
+    pace: ludoUi.pace,
+    help: ludoUi.RULES,
+    id: 'ludo',
+    category: 'tabuleiro',
+    name: 'Ludo',
+    kind: 'Tabuleiro · dado e corrida',
+    spectators: true,
+    options: ludoRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artLudo,
+  },
+  {
+    ...forcaRules,
+    render: forcaUi.render,
+    pace: forcaUi.pace,
+    help: forcaUi.RULES,
+    id: 'forca',
+    category: 'raciocinio',
+    name: 'Forca',
+    kind: 'Palavras · adivinhar',
+    spectators: true,
+    options: forcaRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artForca,
+  },
+  {
+    ...memRules,
+    render: memUi.render,
+    pace: memUi.pace,
+    help: memUi.RULES,
+    id: 'memoria',
+    category: 'memoria',
+    name: 'Jogo da memória',
+    kind: 'Memória · pares',
+    spectators: true,
+    options: memRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artMemoria,
+  },
+  {
+    ...sudokuRules,
+    render: sudokuUi.render,
+    help: sudokuUi.RULES,
+    id: 'sudoku',
+    category: 'raciocinio',
+    name: 'Sudoku',
+    kind: 'Números · lógica',
+    spectators: true,
+    options: sudokuRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artSudoku,
+  },
+  {
+    ...minadoRules,
+    render: minadoUi.render,
+    help: minadoUi.RULES,
+    id: 'minado',
+    category: 'raciocinio',
+    name: 'Campo Minado',
+    kind: 'Lógica · minas',
+    spectators: true,
+    options: minadoRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artMinado,
+  },
+  {
+    ...rcRules,
+    render: rcUi.render,
+    help: rcUi.RULES,
+    id: 'rachacuca',
+    category: 'raciocinio',
+    name: 'Racha-cuca',
+    kind: 'Peças · deslizar',
+    spectators: true,
+    options: rcRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artRachaCuca,
+  },
+  {
+    ...coresRules,
+    render: coresUi.render,
+    pace: coresUi.pace,
+    help: coresUi.RULES,
+    id: 'cores',
+    category: 'memoria',
+    name: 'Siga as Cores',
+    kind: 'Memória · sequência',
+    spectators: true,
+    options: coresRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artCores,
+  },
+  {
+    ...encRules,
+    render: encUi.render,
+    help: encUi.RULES,
+    id: 'encaixe',
+    category: 'acao',
+    name: 'Encaixe',
+    kind: 'Ação · blocos que caem',
+    spectators: true,
+    options: encRules.OPTIONS,
+    seatHint: () => '',
+    art: A2.artEncaixe,
+  },
 ];
 
 // Filtros do catálogo: tipo de jogo e quantidade de jogadores.
@@ -172,6 +312,9 @@ export const CATEGORIES = [
   { id: 'tabuleiro', label: 'Tabuleiro' },
   { id: 'cartas', label: 'Cartas' },
   { id: 'pecas', label: 'Peças' },
+  { id: 'raciocinio', label: 'Raciocínio' },
+  { id: 'memoria', label: 'Memória' },
+  { id: 'acao', label: 'Ação' },
 ];
 export const PLAYER_FILTERS = [
   { id: '1', label: '1', min: 1, max: 1 },
