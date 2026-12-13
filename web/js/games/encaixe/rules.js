@@ -21,9 +21,9 @@ export const OPTIONS = [
   {
     id: 'nivel', label: 'Começar no nível',
     choices: [
-      { id: '1', label: '1', hint: 'Começa devagar.' },
-      { id: '4', label: '4', hint: 'Começa mais rápido.' },
-      { id: '8', label: '8', hint: 'Começa bem rápido.' },
+      { id: '1', label: '1', hint: 'Começa devagar' },
+      { id: '4', label: '4', hint: 'Começa mais rápido' },
+      { id: '8', label: '8', hint: 'Começa bem rápido' },
     ],
     default: '1',
   },

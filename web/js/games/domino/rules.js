@@ -37,7 +37,7 @@ export const OPTIONS = [
   {
     id: 'mode', label: 'Vitória',
     choices: [
-      { id: 'batida', label: 'Batida', hint: 'Vence quem descartar todas as peças primeiro.' },
+      { id: 'batida', label: 'Batida', hint: 'Vence quem descartar todas as peças primeiro' },
       { id: 'pontos', label: 'Pontos', hint: `Pontas somando múltiplo de 5 marcam pontos; vence quem chegar a ${TARGET}.` },
     ],
     default: 'batida',
@@ -227,7 +227,7 @@ export function act(prev, playerId, action) {
         if (sum > 0 && sum % 5 === 0) { points = sum; me.score += sum; }
       }
       s.last = { seq: ++s.seq, kind: 'play', pid: idx, id: ok.id, end: ok.end, points };
-      log(s, `${me.name} jogou ${tileName(ok.id)}${points ? ` e marcou ${points}!` : '.'}`);
+      log(s, `${me.name} jogou ${tileName(ok.id)}${points ? ` e marcou ${points}.` : '.'}`);
       if (!me.hand.length) endRound(s, idx, 'batida');
       else nextTurn(s);
       return s;
@@ -282,12 +282,12 @@ function endRound(s, winner, reason) {
   s.roundResult = { winner, reason, bonus, hands };
   const who = winner != null ? s.players[winner].name : null;
   if (reason === 'batida') log(s, `${who} bateu!${bonus ? ` +${bonus} pontos.` : ''}`);
-  else log(s, who ? `Trancou! ${who} tem menos pontos na mão.${bonus ? ` +${bonus}.` : ''}` : 'Trancou empatado.');
+  else log(s, who ? `Trancou: ${who} tem menos pontos na mão.${bonus ? ` +${bonus}.` : ''}` : 'Trancou empatado.');
 
   if (s.mode === 'batida') {
     s.phase = 'over';
     s.winner = winner;
-    log(s, who ? `${who} venceu!` : 'Empate!');
+    log(s, who ? `${who} venceu.` : 'Empate.');
     return;
   }
   const top = Math.max(...s.players.map((p) => p.score));
@@ -295,7 +295,7 @@ function endRound(s, winner, reason) {
     const leaders = s.players.flatMap((p, i) => (p.score === top ? [i] : []));
     s.winner = leaders.length === 1 ? leaders[0] : (leaders.includes(winner) ? winner : leaders[0]);
     s.phase = 'over';
-    log(s, `${s.players[s.winner].name} chegou a ${top} e venceu!`);
+    log(s, `${s.players[s.winner].name} chegou a ${top} e venceu.`);
   } else {
     s.phase = 'round';
   }

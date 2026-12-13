@@ -330,7 +330,7 @@ export function startHost(root, env, { onExit = null } = {}) {
 
     mount(root,
       h('div', { class: 'toolbar' },
-        onExit ? h('button', { class: 'btn ghost', onclick: exitRoom }, '< Menu') : h('span'),
+        onExit ? h('button', { class: 'px-btn small back', onclick: exitRoom }, 'Menu') : h('span'),
         h('span', { class: 'tools' }, statusEl, chat.button())),
       h('nav', { class: 'tabs', 'aria-label': 'Seções da sala' }, tabs.map(([id, label]) => h('button', {
         class: 'tab' + (tab === id ? ' on' : ''), 'aria-pressed': String(tab === id),
@@ -359,7 +359,7 @@ export function startHost(root, env, { onExit = null } = {}) {
     const watching = online().filter((m) => !inMatch(m.id)).length;
     mount(root,
       h('div', { class: 'toolbar' },
-        h('button', { class: 'btn ghost', onclick: backToLobby }, '< Sala'),
+        h('button', { class: 'px-btn small back', onclick: backToLobby }, 'Sala'),
         h('span', { class: 'tools' },
           watching ? h('span', { class: 'status' }, `Assistindo: ${watching}`) : null,
           chat.button(),

@@ -57,7 +57,7 @@ export function act(prev, playerId, a) {
   if (line) {
     s.phase = 'over'; s.winner = idx; s.line = line;
     stamp(s, { kind: 'win', cell, by: idx });
-    addLog(s, `${s.players[idx].name} fez três em linha e venceu!`);
+    addLog(s, `${s.players[idx].name} fez três em linha e venceu.`);
   } else if (s.board.every((c) => c != null)) {
     s.phase = 'over';
     stamp(s, { kind: 'draw', cell, by: idx });

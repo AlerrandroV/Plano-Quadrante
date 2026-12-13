@@ -100,7 +100,7 @@ function joinScreen(root, bridge, back) {
   }
 
   mount(root,
-    h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small', onclick: leave }, '< Menu')),
+    h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small back', onclick: leave }, 'Menu')),
     h('section', { class: 'card join-card' },
       h('h2', {}, 'Entrar numa sala'),
       h('label', { class: 'field' }, h('span', {}, 'Código da sala'), code),

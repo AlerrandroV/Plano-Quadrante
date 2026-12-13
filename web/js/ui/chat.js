@@ -40,7 +40,7 @@ export function createChat({ meId, onSend }) {
   }, input, h('button', { class: 'px-btn primary', type: 'submit' }, 'Enviar'));
   const quick = h('div', { class: 'chat-quick' },
     QUICK.map((q) => h('button', { class: 'chip', type: 'button', onclick: () => send(q) }, q)));
-  const empty = h('p', { class: 'chat-empty muted' }, 'Nenhuma mensagem ainda. Diga oi!');
+  const empty = h('p', { class: 'chat-empty muted' }, 'Nenhuma mensagem ainda');
   const panel = h('section', { class: 'chat-panel', role: 'dialog', 'aria-label': 'Chat da sala', hidden: true },
     h('header', { class: 'chat-head' },
       h('strong', {}, 'Chat da sala'),

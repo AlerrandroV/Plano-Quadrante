@@ -44,11 +44,11 @@ export const OPTIONS = [
   {
     id: 'regras', label: 'Regras',
     choices: [
-      { id: 'brasileira', label: 'Brasil', hint: '8x8; pedra captura para trás; dama voadora; lei da maioria.' },
-      { id: 'internacional', label: 'Internac.', hint: '10x10, 20 pedras; dama voadora; lei da maioria.' },
-      { id: 'americana', label: 'EUA', hint: 'Pedra só captura para frente; dama anda 1 casa; captura livre.' },
-      { id: 'russa', label: 'Rússia', hint: 'Dama voadora; captura livre; vira dama no meio da captura.' },
-      { id: 'espanhola', label: 'Espanha', hint: 'Pedra só captura para frente; dama voadora; lei da maioria.' },
+      { id: 'brasileira', label: 'Brasil', hint: '8x8; pedra captura para trás; dama voadora; lei da maioria' },
+      { id: 'internacional', label: 'Internac.', hint: '10x10, 20 pedras; dama voadora; lei da maioria' },
+      { id: 'americana', label: 'EUA', hint: 'Pedra só captura para frente; dama anda 1 casa; captura livre' },
+      { id: 'russa', label: 'Rússia', hint: 'Dama voadora; captura livre; vira dama no meio da captura' },
+      { id: 'espanhola', label: 'Espanha', hint: 'Pedra só captura para frente; dama voadora; lei da maioria' },
     ],
     default: 'brasileira',
   },
@@ -302,7 +302,7 @@ export function act(prev, playerId, action) {
       s.quiet = wasKing && !mv.captures.length ? s.quiet + 1 : 0;
       const sep = mv.captures.length ? 'x' : '-';
       log(s, `${player.name}: ${[mv.from, ...mv.path].map((i) => name(i, n)).join(sep)}`
-        + (mv.captures.length ? ` (capturou ${mv.captures.length})` : '') + (promoted ? ' e virou dama!' : ''));
+        + (mv.captures.length ? ` (capturou ${mv.captures.length})` : '') + (promoted ? ' e virou dama' : ''));
       s.turn = s.turn === 'w' ? 'b' : 'w';
 
       const hasPieces = s.board.some((p) => p && p.s === s.turn);

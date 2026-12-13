@@ -13,9 +13,9 @@ export const OPTIONS = [
   {
     id: 'tamanho', label: 'Tamanho',
     choices: [
-      { id: '4', label: '4 x 4', hint: '15 peças.' },
-      { id: '5', label: '5 x 5', hint: '24 peças.' },
-      { id: '6', label: '6 x 6', hint: '35 peças.' },
+      { id: '4', label: '4 x 4', hint: '15 peças' },
+      { id: '5', label: '5 x 5', hint: '24 peças' },
+      { id: '6', label: '6 x 6', hint: '35 peças' },
     ],
     default: '4',
   },

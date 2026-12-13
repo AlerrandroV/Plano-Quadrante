@@ -16,7 +16,7 @@ export const RULES = {
   items: [
     'As cartas começam viradas para baixo. Cada figura aparece em duas cartas.',
     'Na sua vez, vire duas cartas. Se forem iguais, o par é seu e você joga de novo.',
-    'Se forem diferentes, elas ficam à mostra até o próximo jogador virar uma carta. Preste atenção!',
+    'Se forem diferentes, elas ficam à mostra até o próximo jogador virar uma carta. Preste atenção.',
     'Quando acabarem as cartas, vence quem tiver mais pares.',
     'Sozinho: ache todos os pares com o menor número de tentativas.',
   ],
@@ -92,7 +92,7 @@ function panelOf(state, i, extra) {
   const p = state.players[i];
   const tags = [];
   const solo = state.players.length === 1;
-  if (state.phase === 'over' && !solo && R.outcome(state).winners.includes(p.id)) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (state.phase === 'over' && !solo && R.outcome(state).winners.includes(p.id)) tags.push({ text: 'Venceu', kind: 'win' });
   const stats = [{ icon: 'trofeu', label: 'Pares', value: p.pairs }];
   if (solo) stats.push({ icon: 'board', label: 'Tentativas', value: state.moves });
   return playerPanel({ color: p.color, name: p.name, tags, ...extra, turn: !solo && state.phase === 'play' && state.turn === i, stats });
@@ -107,7 +107,7 @@ function controlsPanel(state, ctx, myTurn) {
     const names = state.players.filter((p) => res.winners.includes(p.id)).map((p) => p.name);
     const time = state.startedAt && state.endedAt ? clock(state.endedAt - state.startedAt) : '';
     return messagePanel({
-      title: solo ? 'Todos os pares!' : names.length > 1 ? `Empate: ${names.join(' e ')}` : `${names[0]} venceu!`,
+      title: solo ? 'Todos os pares' : names.length > 1 ? `Empate: ${names.join(' e ')}` : `${names[0]} venceu`,
       body: solo ? `${state.moves} tentativas${time ? ` em ${time}` : ''}.` : `${Math.max(...state.players.map((p) => p.pairs))} pares.`,
       buttons: iPlay ? [btn('Jogar de novo', () => ctx.send({ type: 'restart' }), 'primary')] : [],
     });

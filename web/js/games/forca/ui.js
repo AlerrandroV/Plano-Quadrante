@@ -97,7 +97,7 @@ function panelOf(state, i, extra) {
   const tags = [];
   if (state.phase === 'over') {
     const res = R.outcome(state);
-    if (res?.winners.includes(p.id)) tags.push({ text: 'VENCEU', kind: 'win' });
+    if (res?.winners.includes(p.id)) tags.push({ text: 'Venceu', kind: 'win' });
   }
   return playerPanel({
     color: p.color, name: p.name, tags, ...extra,
@@ -114,7 +114,7 @@ function controlsPanel(state, ctx) {
     const res = R.outcome(state);
     const names = state.players.filter((p) => res.winners.includes(p.id)).map((p) => p.name);
     return messagePanel({
-      title: solo ? (res.winners.length ? 'Você venceu!' : 'Não foi dessa vez') : names.length ? `${names.join(' e ')} venceu!` : 'Ninguém pontuou',
+      title: solo ? (res.winners.length ? 'Você venceu' : 'Não foi dessa vez') : names.length ? `${names.join(' e ')} venceu` : 'Ninguém pontuou',
       body: solo ? `Acertou ${state.solvedCount} de ${state.rounds} palavras. A última era ${state.word}.` : `A última palavra era ${state.word}.`,
       buttons: iPlay ? [btn('Jogar de novo', () => ctx.send({ type: 'restart' }), 'primary')] : [],
     });
@@ -229,25 +229,25 @@ function paintInfo(g, s) {
   const x = 196;
   g.save();
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = PAL.fog; g.font = `600 11px ${FONT}`;
-  g.fillText(`PALAVRA ${s.round} DE ${s.rounds}`, x, 26);
-  // Tema numa etiqueta.
-  const label = (s.themeLabel || '').toUpperCase();
-  g.font = `700 15px ${FONT}`;
-  const tw = g.measureText(label).width + 22;
-  roundRect(g, x - tw / 2, 40, tw, 26, 13); g.fillStyle = PAL.gold; g.fill();
-  g.fillStyle = '#ffffff'; g.fillText(label, x, 53.5);
+  g.fillStyle = PAL.fog; g.font = `500 12px ${FONT}`;
+  g.fillText(`Palavra ${s.round} de ${s.rounds}`, x, 26);
+  // Tema numa etiqueta clara (a dica que importa para adivinhar).
+  const label = s.themeLabel || '';
+  g.font = `600 16px ${FONT}`;
+  const tw = g.measureText(label).width + 24;
+  roundRect(g, x - tw / 2, 40, tw, 28, 8); g.fillStyle = '#eef0ec'; g.fill();
+  g.fillStyle = PAL.ink; g.fillText(label, x, 54.5);
   // Erros: seis bolinhas.
   for (let i = 0; i < R.MAX_WRONG; i++) {
     circle(g, x - 40 + i * 16, 88, 5.5);
     g.fillStyle = i < s.wrong ? PAL.danger : '#e3ece7'; g.fill();
   }
-  g.fillStyle = PAL.fog; g.font = `600 10px ${FONT}`;
-  g.fillText(`ERROS ${s.wrong}/${R.MAX_WRONG}`, x, 104);
+  g.fillStyle = PAL.fog; g.font = `500 12px ${FONT}`;
+  g.fillText(`Erros ${s.wrong}/${R.MAX_WRONG}`, x, 105);
   // Letras erradas.
   const misses = s.tried.filter((l) => !(s.mask || []).some((c) => c && R.plain(c) === l));
   if (misses.length) {
-    g.font = `700 13px ${FONT}`; g.fillStyle = PAL.danger;
+    g.font = `600 14px ${FONT}`; g.fillStyle = PAL.danger;
     g.fillText(misses.join(' '), x, 126, 190);
   }
   g.restore();

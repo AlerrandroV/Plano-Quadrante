@@ -75,7 +75,7 @@ export const OPTIONS = [
   {
     id: 'regras', label: 'Regras',
     choices: [
-      { id: 'oficial', label: 'Oficial', hint: 'Clássicas: desafio do +4 e grito de "Última!".' },
+      { id: 'oficial', label: 'Oficial', hint: 'Clássicas: desafio do +4 e grito de "Última!"' },
       { id: 'rua', label: 'De rua', hint: '' },
     ],
     default: 'oficial',
@@ -86,17 +86,17 @@ export const OPTIONS = [
       { id: 'empilhar', label: 'Empilhar +2/+4', hint: 'Recebeu +2? Jogue outro +2 (ou um +4) e passe a conta adiante.' },
       { id: 'corte', label: 'Corte', hint: 'Tem a carta idêntica à da mesa? Jogue fora da vez.' },
       { id: 'seteZero', label: '7 troca, 0 gira', hint: '7: troca de mão com alguém. 0: todas as mãos giram.' },
-      { id: 'compraAte', label: 'Compra até jogar', hint: 'Sem carta que sirva, compra até achar uma.' },
-      { id: 'bateNumero', label: 'Bate com número', hint: 'A última carta não pode ser especial.' },
-      { id: 'mais4Livre', label: '+4 sem desafio', hint: '+4 a qualquer hora; ninguém desafia.' },
+      { id: 'compraAte', label: 'Compra até jogar', hint: 'Sem carta que sirva, compra até achar uma' },
+      { id: 'bateNumero', label: 'Bate com número', hint: 'A última carta não pode ser especial' },
+      { id: 'mais4Livre', label: '+4 sem desafio', hint: '+4 a qualquer hora; ninguém desafia' },
     ],
     default: ['empilhar', 'compraAte', 'bateNumero'],
   },
   {
     id: 'vitoria', label: 'Vitória',
     choices: [
-      { id: 'rodada', label: '1 rodada', hint: 'Vence quem ficar sem cartas.' },
-      { id: 'pontos', label: `${TARGET} pts`, hint: 'Quem bate soma as mãos dos outros.' },
+      { id: 'rodada', label: '1 rodada', hint: 'Vence quem ficar sem cartas' },
+      { id: 'pontos', label: `${TARGET} pts`, hint: 'Quem bate soma as mãos dos outros' },
     ],
     default: 'rodada',
   },
@@ -336,7 +336,7 @@ export function act(prev, playerId, action) {
     s.turn = idx;
     s.drawn = null;
     if (s.vulnerable !== idx) s.vulnerable = null;
-    log(s, `${me.name} cortou!`);
+    log(s, `${me.name} cortou.`);
     return playCard(s, idx, action.id, true);
   }
 
@@ -390,7 +390,7 @@ export function act(prev, playerId, action) {
         // Jogou o +4 tendo carta da cor: quem compra é ele.
         fx(s, { t: 'hit', target: w.by, n: 4 + s.pending, c: null });
         give(s, w.by, 4 + s.pending, true);
-        log(s, `Desafio certo! ${s.players[w.by].name} tinha ${SUIT_LABEL[w.prevColor]} e compra ${4 + s.pending}.`);
+        log(s, `Desafio certo: ${s.players[w.by].name} tinha ${SUIT_LABEL[w.prevColor]} e compra ${4 + s.pending}.`);
         s.pending = 0;
         s.last = { seq: ++s.seq, kind: 'challenge', pid: idx, ok: true };
         if (s.players[w.by].hand.length && s.vulnerable === w.by) s.vulnerable = null;
@@ -537,7 +537,7 @@ function playCard(s, idx, id, jumped) {
         // Todas as mãos giram no sentido do jogo.
         const hands = s.players.map((p) => p.hand);
         s.players.forEach((p, i) => { p.hand = hands[(((i - s.dir) % n) + n) % n]; p.called = false; p.lacks = []; });
-        log(s, 'Zero! Todas as mãos giraram.');
+        log(s, 'Zero: todas as mãos giraram.');
         if (s.players[idx].hand.length === 0) return endRound(s, idx);
         if (s.players.some((p) => p.hand.length === 0)) return endRound(s, s.players.findIndex((p) => p.hand.length === 0));
       }
@@ -556,11 +556,11 @@ function endRound(s, winner) {
   s.pending = 0;
   const pts = s.players.reduce((t, p, i) => (i === winner ? t : t + p.hand.reduce((a, id) => a + points(id), 0)), 0);
   s.roundResult = { winner, points: pts };
-  log(s, `${s.players[winner].name} bateu!`);
+  log(s, `${s.players[winner].name} bateu.`);
   if (s.opts.vitoria !== 'pontos') {
     s.phase = 'over';
     s.winner = winner;
-    log(s, `${s.players[winner].name} venceu!`);
+    log(s, `${s.players[winner].name} venceu.`);
     return s;
   }
   s.players[winner].score += pts;
@@ -568,7 +568,7 @@ function endRound(s, winner) {
   if (s.players[winner].score >= TARGET) {
     s.phase = 'over';
     s.winner = winner;
-    log(s, `${s.players[winner].name} venceu com ${s.players[winner].score} pontos!`);
+    log(s, `${s.players[winner].name} venceu com ${s.players[winner].score} pontos.`);
     return s;
   }
   s.phase = 'round';

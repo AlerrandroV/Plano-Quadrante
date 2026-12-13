@@ -17,7 +17,7 @@ const ui = { board: null, state: null, ctx: null, play: null, flash: [], sounds:
 export const RULES = {
   title: 'Siga as Cores',
   items: [
-    'A mesa acende uma sequência de cores, uma de cada vez, cada uma com o seu som. Observe!',
+    'A mesa acende uma sequência de cores, uma de cada vez, cada uma com o seu som. Observe.',
     'Depois, toque nas cores na mesma ordem. Acertou tudo? A sequência ganha mais uma cor no final.',
     'Cada cor tem um símbolo (círculo, triângulo, quadrado…), para quem confunde cores.',
     'Sozinho: vá o mais longe que conseguir. Chegou à meta (12 cores com 4, 9 com 6), venceu.',
@@ -125,8 +125,8 @@ function panelOf(state, i, extra) {
   const p = state.players[i];
   const solo = state.players.length === 1;
   const tags = [];
-  if (state.phase === 'over' && R.outcome(state).winners.includes(p.id)) tags.push({ text: 'VENCEU', kind: 'win' });
-  else if (p.out) tags.push({ text: 'FORA', kind: '' });
+  if (state.phase === 'over' && R.outcome(state).winners.includes(p.id)) tags.push({ text: 'Venceu', kind: 'win' });
+  else if (p.out) tags.push({ text: 'Fora', kind: '' });
   return playerPanel({
     color: p.color, name: p.name, tags, ...extra, out: p.out && state.phase !== 'over',
     turn: !solo && state.phase === 'input' && state.turn === i,
@@ -142,7 +142,7 @@ function controlsPanel(state, ctx, myTurn) {
     const res = R.outcome(state);
     const p = state.players[0];
     return messagePanel({
-      title: solo ? (res.winners.length ? 'Meta batida!' : 'Errou!') : `${state.players[state.winner].name} venceu!`,
+      title: solo ? (res.winners.length ? 'Meta batida' : 'Errou') : `${state.players[state.winner].name} venceu`,
       body: solo ? `Você chegou a ${p.best} ${p.best === 1 ? 'cor' : 'cores'} (meta: ${state.goal}).` : 'Foi quem sobrou.',
       buttons: iPlay ? [btn('Jogar de novo', () => ctx.send({ type: 'restart' }), 'primary')] : [],
     });
@@ -212,8 +212,8 @@ function paint(g, t) {
   const cur = s.players[s.turn];
   g.fillStyle = '#ffffff'; g.font = `700 24px ${FONT}`;
   g.fillText(String(s.phase === 'over' ? Math.max(...s.players.map((p) => p.best)) : s.sequence.length), C, C - 5);
-  g.font = `700 9px ${FONT}`;
+  g.font = `600 10px ${FONT}`;
   const watching = pl && t < pl.end;
   g.fillStyle = watching ? '#f6b21a' : TEAM[cur.color]?.light || '#ffffff';
-  g.fillText(s.phase === 'over' ? 'FIM' : watching ? 'OBSERVE' : cur.id === ui.ctx?.me ? 'SUA VEZ' : 'REPITA', C, C + 15);
+  g.fillText(s.phase === 'over' ? 'Fim' : watching ? 'Observe' : cur.id === ui.ctx?.me ? 'Sua vez' : 'Repita', C, C + 15);
 }

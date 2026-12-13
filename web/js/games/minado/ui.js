@@ -20,7 +20,7 @@ export const RULES = {
     'O número de uma casa diz quantas minas existem nas 8 casas em volta dela. Casa sem número abre as vizinhas sozinha.',
     'Toque e segure (ou clique com o botão direito) para pôr uma bandeira onde você acha que tem mina. Ou ligue o "modo bandeira" no alto da mesa.',
     'Tocar num número que já tem a mesma quantidade de bandeiras em volta abre as outras vizinhas de uma vez.',
-    'Abriu uma mina, perdeu. Abriu todas as casas livres, venceu!',
+    'Abriu uma mina, perdeu. Abriu todas as casas livres, venceu.',
   ],
 };
 
@@ -72,7 +72,7 @@ function panelOf(state, ctx, watching) {
   let controls;
   if (state.phase === 'over') {
     controls = messagePanel({
-      title: state.won ? 'Campo limpo!' : 'Bum!',
+      title: state.won ? 'Campo limpo' : 'Bum!',
       body: state.won ? `Em ${clock(state.endedAt - state.startedAt)}.` : 'Você abriu uma mina.',
       buttons: watching ? [] : [btn('Novo jogo', () => ctx.send({ type: 'restart' }), 'primary')],
     });

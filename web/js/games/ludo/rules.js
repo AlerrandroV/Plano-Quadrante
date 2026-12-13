@@ -27,16 +27,16 @@ export const OPTIONS = [
   {
     id: 'saida', label: 'Sair do canto',
     choices: [
-      { id: '6', label: 'Com 6', hint: 'Só o 6 tira um peão do canto.' },
-      { id: '16', label: 'Com 1 ou 6', hint: 'O 1 também tira peão do canto (partida mais rápida).' },
+      { id: '6', label: 'Com 6', hint: 'Só o 6 tira um peão do canto' },
+      { id: '16', label: 'Com 1 ou 6', hint: 'O 1 também tira peão do canto (partida mais rápida)' },
     ],
     default: '6',
   },
   {
     id: 'pecas', label: 'Peões',
     choices: [
-      { id: '4', label: '4 peões', hint: 'Partida completa.' },
-      { id: '2', label: '2 peões', hint: 'Partida rápida.' },
+      { id: '4', label: '4 peões', hint: 'Partida completa' },
+      { id: '2', label: '2 peões', hint: 'Partida rápida' },
     ],
     default: '4',
   },
@@ -163,14 +163,14 @@ export function act(prev, playerId, a) {
     for (const c of caps) s.players[c.player].tokens[c.token] = -1;
     const home = m.to === FINISH;
     stamp(s, { kind: caps.length ? 'capture' : home ? 'home' : 'move', by: idx, token, from: m.from, to: m.to, die: s.die, caps });
-    if (caps.length) addLog(s, `${p.name} capturou ${[...new Set(caps.map((c) => s.players[c.player].name))].join(' e ')}!`);
+    if (caps.length) addLog(s, `${p.name} capturou ${[...new Set(caps.map((c) => s.players[c.player].name))].join(' e ')}.`);
     else if (home) addLog(s, `${p.name} levou um peão ao centro.`);
     else if (m.from < 0) addLog(s, `${p.name} tirou um peão do canto.`);
     if (p.tokens.every((r) => r === FINISH)) {
       s.phase = 'over';
       s.winner = idx;
       s.die = null;
-      addLog(s, `${p.name} levou todos os peões ao centro e venceu!`);
+      addLog(s, `${p.name} levou todos os peões ao centro e venceu.`);
       return s;
     }
     if (s.die === 6 || caps.length || home) {

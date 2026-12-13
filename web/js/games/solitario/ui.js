@@ -73,7 +73,7 @@ export function render(root, state, ctx) {
   const panel = playerPanel({
     color: p.color, name: p.name, me: mine, controls, bare: true,
     turn: state.phase === 'play',
-    tags: state.phase === 'over' && state.won ? [{ text: 'VENCEU', kind: 'win' }] : [],
+    tags: state.phase === 'over' && state.won ? [{ text: 'Venceu', kind: 'win' }] : [],
     stats: [{ icon: 'trofeu', label: 'Cartas nas fundações', value: `${n}/52` }, { icon: 'board', label: 'Jogadas', value: state.moves }],
   });
   const lay = tableLayout({ shared: false, sideA: [], sideB: [panel], center: ui.board.canvas, log: logBar([`${{ facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[state.opts.nivel]}: tira ${state.drawN} por vez.`], RULES) });
@@ -131,7 +131,7 @@ function playSounds(state) {
 /** Quem assiste: só acompanha. */
 function watchPanel(state) {
   const p = state.players[0];
-  const title = state.phase === 'over' ? (state.won ? `${p.name} venceu!` : `${p.name} desistiu.`) : `${p.name} está jogando`;
+  const title = state.phase === 'over' ? (state.won ? `${p.name} venceu` : `${p.name} desistiu.`) : `${p.name} está jogando`;
   return h('div', { class: 'pq-controls' }, h('div', { class: 'pq-ctl-inner so-ctl' },
     h('div', { class: 'pq-message' }, h('strong', { class: 'pq-title' }, title), h('p', {}, 'Você está assistindo.'))));
 }
@@ -142,12 +142,12 @@ function controlsPanel(state, ctx) {
   let body = '';
   const buttons = [];
   if (state.phase === 'over') {
-    title = state.won ? 'Você venceu!' : 'Fim de jogo';
+    title = state.won ? 'Você venceu' : 'Fim de jogo';
     body = state.won ? `Em ${state.moves} jogadas.` : 'Desistiu desta partida.';
     buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else {
     const done = R.solvable(state);
-    title = done ? 'Tudo aberto!' : ui.sel ? 'Para onde?' : 'Sua vez';
+    title = done ? 'Tudo aberto' : ui.sel ? 'Para onde?' : 'Sua vez';
     body = done ? 'Toque em "Recolher" para terminar.' : ui.sel ? 'Toque na coluna de destino.' : 'Toque numa carta para movê-la, ou no monte.';
     const hist = state.histCount ?? state.hist.length;
     buttons.push(btn('Desfazer', () => send({ type: 'undo' }), '', !hist));

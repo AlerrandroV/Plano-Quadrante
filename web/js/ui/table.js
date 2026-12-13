@@ -11,7 +11,7 @@
 // canvas do tabuleiro) e chama tableLayout() + fitTable().
 import { h } from './dom.js';
 import { showModal } from './modal.js';
-import { PAL, TEAM, GOLD, drawPawn, makeCanvas, fitBacking, roundRect, circle, mix, PAWN_W, PAWN_H } from './gfx.js';
+import { PAL, TEAM, drawPawn, makeCanvas, fitBacking, roundRect, circle, mix, PAWN_W, PAWN_H } from './gfx.js';
 
 /** Monta a grade da partida. sideA/sideB: listas de painéis. */
 export function tableLayout({ shared, sideA, sideB, center, log }) {
@@ -127,7 +127,7 @@ export function playerPanel({ color, name, turn = false, me = false, out = false
       turn ? h('span', { class: 'pq-arrow', 'aria-hidden': 'true' }, '▶') : null,
       icon || pawnIcon(color),
       h('span', { class: 'pq-name' }, name),
-      me ? h('span', { class: 'pq-tag me' }, 'VOCÊ') : null,
+      me ? h('span', { class: 'pq-tag me' }, 'Você') : null,
       tags.map((t) => h('span', { class: `pq-tag ${t.kind || ''}` }, t.text))),
     h('span', { class: 'pq-stats' }, stats.map((s) => stat(s.icon, s.label, s.value)))),
   controls);
@@ -143,7 +143,9 @@ export function stat(icon, label, value) {
     statIcon(icon), h('b', {}, value));
 }
 
-// Ícones dos números dos painéis (vetor, 24x24).
+// Ícones dos números dos painéis (vetor, 24x24), numa cor só: contorno
+// escuro e preenchimento branco ou cinza-claro (TONE), sem cores próprias.
+const TONE = '#d5dad6';
 const ICONS = {
   // Gaiola (peças capturadas).
   cativeiro(g) {
@@ -160,11 +162,11 @@ const ICONS = {
   // Reserva (peças guardadas).
   reserva(g) {
     roundRect(g, 4, 6, 16, 14, 3); g.fillStyle = '#fff'; g.fill(); g.stroke();
-    g.fillStyle = PAL.fog; roundRect(g, 12, 12, 6, 6, 1.5); g.fill();
+    g.fillStyle = TONE; roundRect(g, 12, 12, 6, 6, 1.5); g.fill();
   },
   // Pedra de damas.
   pedra(g) {
-    circle(g, 12, 13, 8); g.fillStyle = '#c9cfdc'; g.fill(); g.stroke();
+    circle(g, 12, 13, 8); g.fillStyle = TONE; g.fill(); g.stroke();
     circle(g, 12, 11.5, 8); g.fillStyle = '#fff'; g.fill(); g.stroke();
     circle(g, 12, 11.5, 4.5); g.stroke();
   },
@@ -172,7 +174,7 @@ const ICONS = {
   dama(g) {
     circle(g, 12, 15, 7); g.fillStyle = '#fff'; g.fill(); g.stroke();
     g.beginPath(); g.moveTo(5, 9); g.lineTo(5, 3); g.lineTo(8.5, 6); g.lineTo(12, 2); g.lineTo(15.5, 6); g.lineTo(19, 3); g.lineTo(19, 9); g.closePath();
-    g.fillStyle = GOLD[2]; g.fill(); g.stroke();
+    g.fillStyle = TONE; g.fill(); g.stroke();
   },
   // Peça de dominó.
   domino(g) {
@@ -183,27 +185,27 @@ const ICONS = {
   },
   // Monte (cartas/peças empilhadas).
   monte(g) {
-    for (const y of [14, 10, 6]) { roundRect(g, 4, y, 16, 5, 1.5); g.fillStyle = y === 6 ? '#fff' : PAL.fog; g.fill(); g.stroke(); }
+    for (const y of [14, 10, 6]) { roundRect(g, 4, y, 16, 5, 1.5); g.fillStyle = y === 6 ? '#fff' : TONE; g.fill(); g.stroke(); }
   },
   // Cartas na mão.
   carta(g) {
     g.save(); g.translate(12, 12); g.rotate(-0.25);
-    roundRect(g, -8, -8, 11, 15, 2); g.fillStyle = PAL.fog; g.fill(); g.stroke();
+    roundRect(g, -8, -8, 11, 15, 2); g.fillStyle = TONE; g.fill(); g.stroke();
     g.rotate(0.5);
     roundRect(g, -3, -8, 11, 15, 2); g.fillStyle = '#fff'; g.fill(); g.stroke();
-    g.fillStyle = PAL.danger; g.beginPath(); g.moveTo(2.5, -3); g.lineTo(5, 0); g.lineTo(2.5, 3); g.lineTo(0, 0); g.closePath(); g.fill();
+    g.fillStyle = PAL.ink; g.beginPath(); g.moveTo(2.5, -3); g.lineTo(5, 0); g.lineTo(2.5, 3); g.lineTo(0, 0); g.closePath(); g.fill();
     g.restore();
   },
   // Fichas de poker.
   fichas(g) {
-    for (const [y, col] of [[15, '#fff'], [10, GOLD[2]]]) {
+    for (const [y, col] of [[15, '#fff'], [10, TONE]]) {
       g.beginPath(); g.ellipse(12, y + 2, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = mix(col, '#000', 0.25); g.fill(); g.stroke();
       g.beginPath(); g.ellipse(12, y, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.stroke();
     }
   },
   // Aposta (ficha com seta para cima).
   aposta(g) {
-    g.beginPath(); g.ellipse(12, 18, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = GOLD[2]; g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(12, 18, 8, 3.4, 0, 0, Math.PI * 2); g.fillStyle = TONE; g.fill(); g.stroke();
     g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 3); g.moveTo(8, 7); g.lineTo(12, 3); g.lineTo(16, 7); g.stroke();
   },
   // Duas pessoas (quantidade de jogadores).
@@ -211,24 +213,24 @@ const ICONS = {
     g.fillStyle = '#fff';
     circle(g, 15.5, 8, 3.2); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(10.5, 19); g.quadraticCurveTo(10.5, 12.5, 15.5, 12.5); g.quadraticCurveTo(20.5, 12.5, 20.5, 19); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = PAL.gold;
+    g.fillStyle = TONE;
     circle(g, 8.5, 9, 3.2); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(3.5, 20); g.quadraticCurveTo(3.5, 13.5, 8.5, 13.5); g.quadraticCurveTo(13.5, 13.5, 13.5, 20); g.closePath(); g.fill(); g.stroke();
   },
   // Bomba (fios restantes).
   bomba(g) {
-    circle(g, 11, 14, 7); g.fillStyle = '#44554c'; g.fill(); g.stroke();
-    roundRect(g, 13, 5, 5, 4, 1); g.fillStyle = '#c9d6cf'; g.fill(); g.stroke();
+    circle(g, 11, 14, 7); g.fillStyle = PAL.ink; g.fill(); g.stroke();
+    roundRect(g, 13, 5, 5, 4, 1); g.fillStyle = TONE; g.fill(); g.stroke();
     g.beginPath(); g.moveTo(17.5, 5); g.quadraticCurveTo(19, 2, 21.5, 2.5); g.stroke();
     g.fillStyle = '#fff'; circle(g, 8.5, 11.5, 1.8); g.fill();
   },
   // Troféu.
   trofeu(g) {
     g.beginPath(); g.moveTo(6, 4); g.lineTo(18, 4); g.lineTo(17, 10); g.quadraticCurveTo(12, 15, 7, 10); g.closePath();
-    g.fillStyle = GOLD[2]; g.fill(); g.stroke();
+    g.fillStyle = TONE; g.fill(); g.stroke();
     g.beginPath(); g.arc(5.5, 7, 2.4, Math.PI * 0.5, Math.PI * 1.5); g.moveTo(18.5, 4.6); g.arc(18.5, 7, 2.4, -Math.PI * 0.5, Math.PI * 0.5); g.stroke();
     g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 17); g.stroke();
-    roundRect(g, 7.5, 17, 9, 3.5, 1); g.fillStyle = GOLD[3]; g.fill(); g.stroke();
+    roundRect(g, 7.5, 17, 9, 3.5, 1); g.fillStyle = TONE; g.fill(); g.stroke();
   },
 };
 
