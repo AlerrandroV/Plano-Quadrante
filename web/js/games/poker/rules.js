@@ -26,25 +26,25 @@ export const OPTIONS = [
   {
     id: 'fichas', label: 'Fichas',
     choices: [
-      { id: '500', label: '500', hint: 'Partida curta (blinds 5/10).' },
-      { id: '1000', label: '1000', hint: 'Blinds começam em 10/20.' },
-      { id: '2000', label: '2000', hint: 'Partida longa (blinds 10/20).' },
+      { id: '500', label: '500', hint: 'Partida curta (blinds 5/10)' },
+      { id: '1000', label: '1000', hint: 'Blinds começam em 10/20' },
+      { id: '2000', label: '2000', hint: 'Partida longa (blinds 10/20)' },
     ],
     default: '1000',
   },
   {
     id: 'blinds', label: 'Blinds',
     choices: [
-      { id: 'lento', label: '10 mãos', hint: 'Os blinds sobem a cada 10 mãos.' },
-      { id: 'rapido', label: '5 mãos', hint: 'Os blinds sobem a cada 5 mãos.' },
-      { id: 'fixo', label: 'Fixos', hint: 'Os blinds nunca sobem.' },
+      { id: 'lento', label: '10 mãos', hint: 'Os blinds sobem a cada 10 mãos' },
+      { id: 'rapido', label: '5 mãos', hint: 'Os blinds sobem a cada 5 mãos' },
+      { id: 'fixo', label: 'Fixos', hint: 'Os blinds nunca sobem' },
     ],
     default: 'lento',
   },
   {
     id: 'fim', label: 'Fim',
     choices: [
-      { id: 'ultimo', label: 'Sobra 1', hint: 'Até alguém ficar com todas as fichas.' },
+      { id: 'ultimo', label: 'Sobra 1', hint: 'Até alguém ficar com todas as fichas' },
       { id: 'maos', label: `${HANDS_LIMIT} mãos`, hint: `Depois de ${HANDS_LIMIT} mãos, vence quem tiver mais fichas.` },
     ],
     default: 'ultimo',
@@ -225,7 +225,7 @@ function gameOver(s) {
   s.players.forEach((p, i) => { if (best < 0 || p.chips > s.players[best].chips) best = i; });
   s.winner = best;
   s.last = { seq: ++s.seq, kind: 'over' };
-  log(s, `${s.players[best].name} venceu com ${s.players[best].chips} fichas!`);
+  log(s, `${s.players[best].name} venceu com ${s.players[best].chips} fichas.`);
   return s;
 }
 

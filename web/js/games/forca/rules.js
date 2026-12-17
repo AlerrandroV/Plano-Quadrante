@@ -26,15 +26,15 @@ export const OPTIONS = [
     id: 'temas', label: 'Temas', type: 'flags',
     choices: THEME_IDS.map((id) => ({ id, label: THEMES[id].label, hint: THEMES[id].words.slice(0, 3).join(', ').toLowerCase() + '…' })),
     default: THEME_IDS,
-    allHint: 'Todos os temas (o tema aparece na tela).',
-    emptyHint: 'Nenhum marcado: vale todos.',
+    allHint: 'Todos os temas (o tema aparece na tela)',
+    emptyHint: 'Nenhum marcado: vale todos',
   },
   {
     id: 'rodadas', label: 'Palavras',
     choices: [
-      { id: '3', label: '3', hint: 'Partida rápida.' },
-      { id: '5', label: '5', hint: 'Partida média.' },
-      { id: '8', label: '8', hint: 'Partida longa.' },
+      { id: '3', label: '3', hint: 'Partida rápida' },
+      { id: '5', label: '5', hint: 'Partida média' },
+      { id: '8', label: '8', hint: 'Partida longa' },
     ],
     default: '5',
   },
@@ -118,7 +118,7 @@ function endRound(s, solvedBy) {
   if (s.phase === 'over') {
     const best = Math.max(...s.players.map((p) => p.score));
     if (s.players.length === 1) addLog(s, `Fim: ${s.solvedCount} de ${s.rounds} palavras.`);
-    else addLog(s, `Fim! ${s.players.filter((p) => p.score === best).map((p) => p.name).join(' e ')} com ${best} pontos.`);
+    else addLog(s, `Fim: ${s.players.filter((p) => p.score === best).map((p) => p.name).join(' e ')} com ${best} pontos.`);
   }
 }
 
@@ -162,7 +162,7 @@ export function act(prev, playerId, a, rnd = Math.random) {
     } else {
       s.wrong += 1;
       if (s.wrong >= MAX_WRONG) {
-        addLog(s, `Não tem ${l}. Enforcado! Era ${s.word}.`);
+        addLog(s, `Não tem ${l}. Enforcado. Era ${s.word}.`);
         endRound(s, null);
         stamp(s, { kind: 'hanged', by: idx, letter: l });
       } else {
@@ -188,7 +188,7 @@ export function act(prev, playerId, a, rnd = Math.random) {
     } else {
       s.wrong = Math.min(MAX_WRONG, s.wrong + 2);
       if (s.wrong >= MAX_WRONG) {
-        addLog(s, `${p.name} errou a palavra. Enforcado! Era ${s.word}.`);
+        addLog(s, `${p.name} errou a palavra. Enforcado. Era ${s.word}.`);
         endRound(s, null);
         stamp(s, { kind: 'hanged', by: idx, guess: true });
       } else {

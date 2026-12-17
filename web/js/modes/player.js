@@ -120,9 +120,9 @@ export function startPlayer(root, env = {}) {
       // Dois cartões (lado a lado quando couber): o jogo e a sua cor | quem está na sala.
       mount(area, h('div', { class: 'lobby' },
         h('section', { class: 'card' },
-          h('h2', {}, 'Na sala!'),
+          h('h2', {}, 'Na sala'),
           game ? h('div', { class: 'setup-head' }, gameArt(game, 'game-art small'),
-            h('div', {}, h('strong', { class: 'gold' }, game.name),
+            h('div', {}, h('strong', {}, game.name),
               h('p', { class: 'muted' }, game.options ? optionsText(game, msg.options) : capacityText(game)))) : null,
           h('p', { class: 'muted' }, me?.role === 'play'
             ? 'Você vai jogar. Esperando o mestre da sala começar…'
@@ -133,7 +133,7 @@ export function startPlayer(root, env = {}) {
             onPick: (c) => { store.set('pq-color', c); hello(); },
           })),
         h('section', { class: 'card' },
-          h('h2', {}, `Na sala (${msg.members.length})`),
+          h('h2', {}, `Pessoas (${msg.members.length})`),
           h('ul', { class: 'member-list' }, msg.members.map((m) => h('li', { class: `team-${m.color}` },
             pawnBadge(m.color),
             h('span', { class: 'member-name' }, m.name,

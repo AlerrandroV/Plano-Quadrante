@@ -67,7 +67,7 @@ export function render(root, state, ctx) {
 function panelOf(state, i, extra) {
   const p = state.players[i];
   const tags = [{ text: R.MARK[i], kind: '' }];
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   return playerPanel({
     color: p.color, name: p.name, tags, ...extra,
     turn: state.phase === 'play' && state.turn === i,
@@ -81,7 +81,7 @@ function controlsPanel(state, ctx, myTurn) {
   if (state.phase === 'over') {
     const w = state.winner != null ? state.players[state.winner] : null;
     return messagePanel({
-      title: w ? `${w.name} venceu!` : 'Deu velha!',
+      title: w ? `${w.name} venceu` : 'Deu velha!',
       body: w ? 'Três em linha.' : 'Ninguém fez três em linha.',
       buttons: iPlay ? [btn('Jogar de novo', () => ctx.send({ type: 'restart' }), 'primary')] : [],
     });

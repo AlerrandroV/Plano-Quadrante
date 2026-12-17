@@ -77,7 +77,7 @@ export function act(prev, playerId, a, rnd = Math.random) {
     s.pos = 0;
     s.round += 1;
     if (!solo) s.turn = nextAlive(s, idx);
-    addLog(s, solo ? `${p.best} ${p.best === 1 ? 'cor' : 'cores'}! Agora ${s.sequence.length}.` : `${p.name} acertou ${p.best}. Vez de ${s.players[s.turn].name}: ${s.sequence.length} cores.`);
+    addLog(s, solo ? `${p.best} ${p.best === 1 ? 'cor' : 'cores'}. Agora ${s.sequence.length}.` : `${p.name} acertou ${p.best}. Vez de ${s.players[s.turn].name}: ${s.sequence.length} cores.`);
     stamp(s, { kind: 'round', by: s.turn, c, done: idx });
     return s;
   }
@@ -85,7 +85,7 @@ export function act(prev, playerId, a, rnd = Math.random) {
   const expected = s.sequence[s.pos];
   if (solo) {
     s.phase = 'over';
-    addLog(s, p.best >= s.goal ? `Fim: ${p.best} cores. Meta batida!` : `Fim: ${p.best} ${p.best === 1 ? 'cor' : 'cores'}. A meta era ${s.goal}.`);
+    addLog(s, p.best >= s.goal ? `Fim: ${p.best} cores. Meta batida.` : `Fim: ${p.best} ${p.best === 1 ? 'cor' : 'cores'}. A meta era ${s.goal}.`);
     stamp(s, { kind: 'wrong', by: idx, c, expected });
     return s;
   }
@@ -94,7 +94,7 @@ export function act(prev, playerId, a, rnd = Math.random) {
   if (alive.length <= 1) {
     s.phase = 'over';
     s.winner = alive[0] ?? null;
-    addLog(s, `${p.name} errou. ${s.players[s.winner].name} venceu!`);
+    addLog(s, `${p.name} errou. ${s.players[s.winner].name} venceu.`);
     stamp(s, { kind: 'wrong', by: idx, c, expected });
     return s;
   }

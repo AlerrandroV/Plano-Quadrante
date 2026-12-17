@@ -1,7 +1,8 @@
 # Plano Quadrante · plataforma de jogos
 
 Plataforma de **jogos de tabuleiro e de cartas para jogar junto, sem
-internet**, com visual vetorial em cores sólidas e amigáveis (tema claro). O app se chama Plano Quadrante e
+internet**, com visual de mesa de jogos: fundo claro e neutro, um verde-feltro só no que importa (ação
+principal, seleção, quem lidera) e a cor de cada jogador nas peças e na vez dele. O app se chama Plano Quadrante e
 começou com um jogo novo, hoje chamado *Domínio da Teia*, um
 jogo novo sobre o plano cartesiano, e agora reúne vários jogos com a mesma
 identidade visual.

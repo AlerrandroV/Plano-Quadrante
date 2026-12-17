@@ -92,10 +92,10 @@ function wiresLeft(p) {
 function panel(state, i, { controls = null, me = false } = {}) {
   const p = state.players[i];
   const tags = [];
-  if (p.out) tags.push({ text: 'FORA', kind: 'out' });
-  else if (R.isImmune(state, i)) tags.push({ text: 'IMUNE', kind: 'win' });
-  if (state.phase === 'cut' && state.cutter === i) tags.push({ text: 'CORTANDO', kind: 'alert' });
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (p.out) tags.push({ text: 'Fora', kind: 'out' });
+  else if (R.isImmune(state, i)) tags.push({ text: 'Imune', kind: 'win' });
+  if (state.phase === 'cut' && state.cutter === i) tags.push({ text: 'Cortando', kind: 'alert' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   const stats = [
     { icon: 'carta', label: 'Cartas na mão', value: p.handCount ?? p.hand.length },
     { icon: 'bomba', label: 'Fios restantes', value: wiresLeft(p) },
@@ -131,7 +131,7 @@ function controlsPanel(state, ctx, meIdx) {
 
   if (state.phase === 'over') {
     const w = state.players[state.winner];
-    title = w ? `${w.name} venceu!` : 'Fim de jogo';
+    title = w ? `${w.name} venceu` : 'Fim de jogo';
     body = w && w.id === ctx.me ? 'Sua bomba aguentou até o fim.' : 'Foi o último a sobreviver.';
     if (me) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (state.phase === 'cut') {
@@ -254,7 +254,7 @@ class Board {
   /** Rodada normal: carta da mesa, monte e a última afirmação. */
   drawRound(g, s, t) {
     // Carta da mesa.
-    const label = 'CARTA DA MESA';
+    const label = 'Carta da mesa';
     drawText(g, label, Math.round(C - textWidth(label, 0.8) / 2), 16, 'rgba(255,255,255,.9)', null, 0.8, 700);
     drawMCard(g, C - MW / 2, 25, s.mesa);
 
@@ -320,7 +320,7 @@ class Board {
       drawText(g, txt, Math.round(C - textWidth(txt, 0.8) / 2), 172, '#ffffff', null, 0.8, 700);
     } else {
       drawBomb(g, bx, by, bw, bh, { cut: loser.cut, hot: d.wire });
-      const txt = `Fio ${d.wire + 1}: seguro! Nova rodada`;
+      const txt = `Fio ${d.wire + 1}: seguro. Nova rodada`;
       drawText(g, txt, Math.round(C - textWidth(txt, 0.8) / 2), 166, '#ffffff', null, 0.8, 700);
     }
   }

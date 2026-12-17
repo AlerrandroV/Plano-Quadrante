@@ -118,7 +118,7 @@ export function pawnBadge(color) {
  * Placar: quem ganhou mais partidas.
  * scores: [{ id, name, color, wins, games }]
  */
-export function scoreboard(scores, { title = 'Placar da sala', empty = 'Ninguém venceu ainda.' } = {}) {
+export function scoreboard(scores, { title = 'Placar da sala', empty = 'Ninguém venceu ainda' } = {}) {
   const rows = [...scores].sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name));
   const best = rows[0]?.wins || 0;
   return h('section', { class: 'card scoreboard' },
@@ -146,7 +146,7 @@ export function scoreStrip(scores, { title = 'Placar', onReset = null } = {}) {
         class: 'score-chip' + (r.wins === best && best > 0 ? ' lead' : ''),
         'aria-label': `${r.name}: ${r.wins} ${r.wins === 1 ? 'vitória' : 'vitórias'}`,
       }, pawnBadge(r.color), h('span', { class: 'score-name' }, r.name), h('b', {}, String(r.wins)))))
-      : h('span', { class: 'muted score-empty' }, 'Ninguém venceu ainda.'),
+      : h('span', { class: 'muted score-empty' }, 'Ninguém venceu ainda'),
     rows.length && onReset ? h('button', { class: 'score-reset', 'aria-label': 'Zerar placar', onclick: onReset }, 'Zerar') : null);
 }
 
@@ -186,7 +186,7 @@ export function optionsPicker(game, value = {}, onChange = null) {
       const names = o.choices.filter((c) => on.includes(c.id)).map((c) => c.label);
       const edit = () => openFlags(o, on, onChange ? (list) => onChange({ ...value, [o.id]: list }) : null);
       const all = names.length === o.choices.length && o.allHint;
-      const hint = h('p', { class: 'muted option-hint' }, all ? o.allHint : names.length ? names.join(' · ') : o.emptyHint || 'Nenhuma: igual às oficiais.');
+      const hint = h('p', { class: 'muted option-hint' }, all ? o.allHint : names.length ? names.join(' · ') : o.emptyHint || 'Nenhuma: igual às oficiais');
       const parent = rows.find((r) => o.showIf && r.id in o.showIf);
       if (parent) {
         // O próprio botão da escolha (ex.: "De rua") mostra quantas valem e
@@ -199,7 +199,7 @@ export function optionsPicker(game, value = {}, onChange = null) {
         parent.hint?.remove();
         parent.el.append(hint);
       } else {
-        const open = h('button', { class: 'px-btn flags-open', type: 'button', onclick: edit }, `${on.length}/${o.choices.length} >`);
+        const open = h('button', { class: 'px-btn flags-open fwd', type: 'button', onclick: edit }, `${on.length}/${o.choices.length}`);
         rows.push({ id: o.id, el: h('div', { class: 'game-option' }, h('div', { class: 'seg', role: 'group', 'aria-label': o.label }, h('span', { class: 'seg-label' }, o.label), open), hint) });
       }
       continue;

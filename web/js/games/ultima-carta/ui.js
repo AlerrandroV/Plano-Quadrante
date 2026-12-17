@@ -173,10 +173,10 @@ function cardPanel(state, i, ctx, meIdx, { controls = null, me = false, rested =
   // Cartas ainda voando do monte não contam até chegarem.
   const count = Math.max(0, (p.handCount ?? p.hand.length) - FX.inFlight(i));
   const tags = [];
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
-  else if (state.phase === 'round' && state.roundResult?.winner === i) tags.push({ text: 'BATEU', kind: 'win' });
-  else if (count === 1 && p.called) tags.push({ text: 'ÚLTIMA!', kind: 'win' });
-  else if (state.vulnerable === i) tags.push({ text: 'NÃO GRITOU', kind: 'alert' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
+  else if (state.phase === 'round' && state.roundResult?.winner === i) tags.push({ text: 'Bateu', kind: 'win' });
+  else if (count === 1 && p.called) tags.push({ text: 'Última!', kind: 'win' });
+  else if (state.vulnerable === i) tags.push({ text: 'Não gritou', kind: 'alert' });
   const stats = [{ icon: 'carta', label: 'Cartas na mão', value: count }];
   if (state.opts.vitoria === 'pontos') stats.push({ icon: 'trofeu', label: `Pontos (meta ${R.TARGET})`, value: p.score });
   const panel = playerPanel({
@@ -205,12 +205,12 @@ function controlsPanel(state, ctx, { meIdx, myTurn, plays, jumps, myHand }) {
 
   if (state.phase === 'over') {
     const w = state.winner != null ? state.players[state.winner] : null;
-    title = w ? `${w.name} venceu!` : 'Fim de jogo';
+    title = w ? `${w.name} venceu` : 'Fim de jogo';
     body = state.opts.vitoria === 'pontos' ? `Placar: ${state.players.map((p) => `${p.name} ${p.score}`).join(' · ')}` : 'Ficou sem cartas.';
     if (me) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (state.phase === 'round') {
     const w = state.players[state.roundResult.winner];
-    title = `${w.name} bateu!`;
+    title = `${w.name} bateu`;
     body = `+${state.roundResult.points} pontos das mãos. Meta: ${R.TARGET}.`;
     if (me) buttons.push(btn('Próxima rodada', () => send({ type: 'next-round' }), 'primary'));
   } else if (myTurn && state.phase === 'color') {
@@ -224,7 +224,7 @@ function controlsPanel(state, ctx, { meIdx, myTurn, plays, jumps, myHand }) {
   } else if (myTurn && state.phase === 'challenge') {
     const by = state.players[state.wild?.by];
     const n = 4 + state.pending;
-    title = `+4 em você!`;
+    title = `+4 em você`;
     body = state.house.mais4Livre ? '' : `Desafie se achar que ${by?.name || 'ele'} tinha ${R.SUIT_LABEL[state.wild?.prevColor] || 'a cor da mesa'}.`;
     if (plays.length) body = `Empilhe outro +4 ou compre ${n}.`;
     buttons.push(btn(`Comprar ${n}`, () => send({ type: 'accept' }), 'primary'));
@@ -254,7 +254,7 @@ function controlsPanel(state, ctx, { meIdx, myTurn, plays, jumps, myHand }) {
     if (state.phase === 'color') body = 'Escolhendo a cor...';
     else if (state.phase === 'swap') body = 'Escolhendo com quem trocar de mão...';
     else if (state.phase === 'challenge') body = 'Aceita o +4 ou desafia?';
-    else if (jumps.length) body = 'Corte! Você tem a carta igual: toque nela.';
+    else if (jumps.length) body = 'Você tem a carta igual: toque nela para cortar.';
   }
 
   // "Última!" e "Pegar" (qualquer um, a qualquer momento da janela).

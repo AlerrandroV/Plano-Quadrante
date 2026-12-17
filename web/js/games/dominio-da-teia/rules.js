@@ -245,7 +245,7 @@ export function act(prev, playerId, action) {
       if (Math.abs(hot) === Math.abs(cold)) {
         s.card = DECK[rand(DECK.length)];
         s.phase = 'card';
-        log(s, `Números iguais! Carta: ${CARDS[s.card].name}.`);
+        log(s, `Números iguais. Carta: ${CARDS[s.card].name}.`);
       } else {
         enterAct(s);
       }
@@ -290,7 +290,7 @@ export function act(prev, playerId, action) {
         const piece = { id: s.nextPieceId++, owner: s.current, x: legal.x, y: legal.y, level };
         s.pieces.push(piece);
         setAnim(s, 'place', { x: 0, y: 0 }, legal, me.color, piece.id, captured);
-        log(s, `${me.name} colocou uma aranha em (${legal.x}, ${legal.y})${captured ? ' e capturou!' : '.'}`);
+        log(s, `${me.name} colocou uma aranha em (${legal.x}, ${legal.y})${captured ? ' e capturou.' : '.'}`);
         s.captured = captured;
         endAction(s);
       } else {
@@ -301,7 +301,7 @@ export function act(prev, playerId, action) {
         piece.x = legal.x;
         piece.y = legal.y;
         setAnim(s, 'move', from, legal, me.color, piece.id, captured);
-        log(s, `${me.name} moveu para (${legal.x}, ${legal.y})${captured ? ' e capturou!' : '.'}`);
+        log(s, `${me.name} moveu para (${legal.x}, ${legal.y})${captured ? ' e capturou.' : '.'}`);
         s.captured = captured;
         if (checkEnd(s)) return s;
         if (piece.level > 0) {
@@ -326,7 +326,7 @@ export function act(prev, playerId, action) {
       piece.x = t.x;
       piece.y = t.y;
       setAnim(s, 'move', from, t, me.color, piece.id, captured);
-      log(s, `Bônus: ${me.name} avançou para (${t.x}, ${t.y})${captured ? ' e capturou!' : '.'}`);
+      log(s, `Bônus: ${me.name} avançou para (${t.x}, ${t.y})${captured ? ' e capturou.' : '.'}`);
       s.captured = s.captured || captured;
       endAction(s);
       return s;
@@ -424,7 +424,7 @@ function endAction(s) {
     if (!s.captured) s.again = false;
     s.captured = false;
     s.phase = 'roll';
-    log(s, `${s.players[s.current].name} joga de novo!`);
+    log(s, `${s.players[s.current].name} joga de novo.`);
     return;
   }
   nextTurn(s);
@@ -464,7 +464,7 @@ function checkEnd(s) {
     if (p.eliminated) return;
     if (piecesLeft(s, i) === 0) {
       p.eliminated = true;
-      log(s, `${p.name} foi eliminado!`);
+      log(s, `${p.name} foi eliminado.`);
     }
   });
   const alive = () => s.players.map((p, i) => i).filter((i) => !s.players[i].eliminated);
@@ -473,7 +473,7 @@ function checkEnd(s) {
       const p = s.players[i];
       if (p.reserve === 0 && s.pieces.filter((q) => q.owner === i).length <= 2) {
         p.eliminated = true;
-        log(s, `${p.name} ficou com 2 aranhas ou menos e foi eliminado!`);
+        log(s, `${p.name} ficou com 2 aranhas ou menos e foi eliminado.`);
         break;
       }
     }

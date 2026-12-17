@@ -98,14 +98,14 @@ function panel(state, i, { controls = null, me = false, rested = false } = {}) {
   const p = state.players[i];
   const tags = [];
   if (i === state.dealer && !p.out) tags.push({ text: 'D', kind: 'win' });
-  if (p.out) tags.push({ text: 'FORA', kind: 'out' });
-  else if (p.folded && state.phase !== 'over') tags.push({ text: 'DESISTIU', kind: 'out' });
-  else if (p.allin) tags.push({ text: 'ALL-IN', kind: 'alert' });
+  if (p.out) tags.push({ text: 'Fora', kind: 'out' });
+  else if (p.folded && state.phase !== 'over') tags.push({ text: 'Desistiu', kind: 'out' });
+  else if (p.allin) tags.push({ text: 'All-in', kind: 'alert' });
   if (state.phase === 'showdown') {
     const won = state.results.pots.filter((pt) => pt.winners.includes(i)).reduce((t, pt) => t + Math.floor(pt.amount / pt.winners.length), 0);
     if (won) tags.push({ text: `+${won}`, kind: 'win' });
   }
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   const stats = [{ icon: 'fichas', label: 'Fichas', value: p.chips }];
   if (p.bet > 0) stats.push({ icon: 'aposta', label: 'Aposta nesta rodada', value: p.bet });
   const el = playerPanel({
@@ -141,7 +141,7 @@ function controlsPanel(state, ctx, meIdx, myTurn) {
 
   if (state.phase === 'over') {
     const w = state.players[state.winner];
-    title = `${w.name} venceu!`;
+    title = `${w.name} venceu`;
     body = `Ficou com ${w.chips} fichas.`;
     if (me) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (state.phase === 'showdown') {

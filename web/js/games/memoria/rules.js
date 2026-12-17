@@ -16,9 +16,9 @@ export const OPTIONS = [
   {
     id: 'pares', label: 'Cartas',
     choices: [
-      { id: '8', label: '16 cartas', hint: '8 pares, em 4 x 4.' },
-      { id: '12', label: '24 cartas', hint: '12 pares, em 6 x 4.' },
-      { id: '18', label: '36 cartas', hint: '18 pares, em 6 x 6.' },
+      { id: '8', label: '16 cartas', hint: '8 pares, em 4 x 4' },
+      { id: '12', label: '24 cartas', hint: '12 pares, em 6 x 4' },
+      { id: '18', label: '36 cartas', hint: '18 pares, em 6 x 6' },
     ],
     default: '8',
   },
@@ -96,12 +96,12 @@ export function act(prev, playerId, a, rnd = Math.random) {
     if (!left) {
       s.phase = 'over';
       s.endedAt = Date.now();
-      if (s.players.length === 1) addLog(s, `Todos os pares em ${s.moves} tentativas!`);
+      if (s.players.length === 1) addLog(s, `Todos os pares em ${s.moves} tentativas.`);
       else {
         const best = Math.max(...s.players.map((q) => q.pairs));
-        addLog(s, `Fim! ${s.players.filter((q) => q.pairs === best).map((q) => q.name).join(' e ')} com ${best} pares.`);
+        addLog(s, `Fim: ${s.players.filter((q) => q.pairs === best).map((q) => q.name).join(' e ')} com ${best} pares.`);
       }
-    } else addLog(s, s.players.length > 1 ? `${p.name} achou um par e joga de novo.` : `Par! ${left === 2 ? 'Falta 1.' : `Faltam ${left / 2}.`}`);
+    } else addLog(s, s.players.length > 1 ? `${p.name} achou um par e joga de novo.` : `Par. ${left === 2 ? 'Falta 1.' : `Faltam ${left / 2}.`}`);
     stamp(s, { kind: 'match', by: idx, cards: [x, y] });
   } else {
     s.shown = [x, y];

@@ -100,7 +100,7 @@ function newRound(s, starter) {
   for (const i of alive(s)) s.players[i].hand = deck.splice(0, HAND);
   for (const p of s.players) if (p.out) p.hand = [];
   s.turn = s.players[starter].out ? nextAlive(s, starter) : starter;
-  log(s, `Rodada ${s.round}: a carta da mesa é ${LABEL[s.mesa].toUpperCase()}.`);
+  log(s, `Rodada ${s.round}: a carta da mesa é ${LABEL[s.mesa]}.`);
 }
 
 /** Última jogada da mesa (a que pode ser desafiada), ou null. */
@@ -182,18 +182,18 @@ export function act(prev, playerId, action) {
     if (boom) {
       me.out = true;
       me.hand = [];
-      log(s, `BUM! A bomba de ${me.name} explodiu. ${me.name} está fora.`);
+      log(s, `A bomba de ${me.name} explodiu. ${me.name} está fora.`);
       const rest = alive(s);
       if (rest.length === 1) {
         s.phase = 'over';
         s.winner = rest[0];
         s.cutter = null;
-        log(s, `${s.players[rest[0]].name} sobreviveu e venceu!`);
+        log(s, `${s.players[rest[0]].name} sobreviveu e venceu.`);
         return s;
       }
       newRound(s, nextAlive(s, idx));
     } else {
-      log(s, `${me.name} cortou um fio: seguro! (${WIRES - me.cut.length} restantes)`);
+      log(s, `${me.name} cortou um fio: seguro (${WIRES - me.cut.length} restantes)`);
       newRound(s, idx);
     }
     return s;

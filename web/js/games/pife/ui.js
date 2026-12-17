@@ -133,8 +133,8 @@ function playSounds(state, meIdx) {
 function panel(state, i, { controls = null, me = false, rested = false } = {}) {
   const p = state.players[i];
   const tags = [];
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'BATEU', kind: 'win' });
-  if (p.choque) tags.push({ text: 'CHOQUE', kind: 'alert' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Bateu', kind: 'win' });
+  if (p.choque) tags.push({ text: 'Choque', kind: 'alert' });
   const el = playerPanel({
     color: p.color, name: p.name, me, controls, tags, bare: me,
     stats: [{ icon: 'carta', label: 'Cartas na mão', value: p.handCount ?? p.hand.length }],
@@ -154,7 +154,7 @@ function controlsPanel(state, ctx, meIdx, myTurn) {
 
   if (state.phase === 'over') {
     const w = state.players[state.winner];
-    title = `${w.name} bateu!`;
+    title = `${w.name} bateu`;
     body = { jogos: 'Fechou 3 jogos.', naipe: 'Todas do mesmo naipe.', semPar: 'Mão sem nenhum par.' }[state.result?.kind] || '';
     if (me) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (myTurn && state.phase === 'draw') {
@@ -186,7 +186,7 @@ function controlsPanel(state, ctx, meIdx, myTurn) {
   const claim = me ? R.claimable(state, meIdx) : null;
   if (claim != null) {
     buttons.unshift(btn(`Bater com ${shortName(claim)}!`, () => { ui.sel = null; send({ type: 'claim', card: claim }); }, 'gold blink'));
-    if (!myTurn) title = 'Você está armado!';
+    if (!myTurn) title = 'Você está armado';
   }
   if (me && state.phase !== 'over') buttons.push(btn('Ordenar', () => sortMain(), 'small'));
 

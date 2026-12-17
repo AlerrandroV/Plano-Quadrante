@@ -184,8 +184,8 @@ function damasPanel(state, i, { controls = null, flipped = false, me = false, ba
   const p = state.players[i];
   const mine = D.count(state, p.side);
   const theirs = D.count(state, p.side === 'w' ? 'b' : 'w');
-  const tags = [{ text: p.side === 'w' ? 'BRANCAS' : 'PRETAS', kind: 'side' }];
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  const tags = [{ text: p.side === 'w' ? 'Brancas' : 'Pretas', kind: 'side' }];
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   return playerPanel({
     color: p.color, name: p.name, me, flipped, controls, tags, bare,
     turn: state.phase === 'play' && state.turn === p.side,
@@ -214,7 +214,7 @@ function controlsPanel(state, ctx, { myTurn, legal, meIdx }) {
 
   if (state.phase === 'over') {
     const w = state.winner != null ? state.players[state.winner] : null;
-    title = w ? `${w.name} venceu!` : 'Empate!';
+    title = w ? `${w.name} venceu` : 'Empate';
     body = `Fim: ${state.endReason}.`;
     if (playing || ctx.shared) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (state.drawOffer != null && ctx.bots?.has(state.players[1 - state.drawOffer].id)) {
@@ -230,7 +230,7 @@ function controlsPanel(state, ctx, { myTurn, legal, meIdx }) {
     buttons.push(btn('Recusar', () => ctx.send({ type: 'answer-draw', accept: false }, as)));
   } else if (myTurn) {
     const caps = legal[0]?.captures.length || 0;
-    title = caps ? `Captura obrigatória! (${caps})` : 'Sua vez';
+    title = caps ? `Captura obrigatória (${caps})` : 'Sua vez';
     body = ui.sel ? 'Toque na casa marcada.' : 'Toque numa peça com seta.';
     if (ui.sel && legal.some((m) => m.from !== ui.sel.from || ui.sel.path.length)) {
       buttons.push(btn('Cancelar', () => { ui.sel = null; rerender(); }));

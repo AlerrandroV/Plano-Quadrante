@@ -15,9 +15,9 @@ export const OPTIONS = [
   {
     id: 'nivel', label: 'Nível',
     choices: [
-      { id: 'facil', label: 'Fácil', hint: 'Cerca de 40 números já preenchidos.' },
-      { id: 'medio', label: 'Médio', hint: 'Cerca de 32 números já preenchidos.' },
-      { id: 'dificil', label: 'Difícil', hint: 'Cerca de 26 números já preenchidos.' },
+      { id: 'facil', label: 'Fácil', hint: 'Cerca de 40 números já preenchidos' },
+      { id: 'medio', label: 'Médio', hint: 'Cerca de 32 números já preenchidos' },
+      { id: 'dificil', label: 'Difícil', hint: 'Cerca de 26 números já preenchidos' },
     ],
     default: 'facil',
   },

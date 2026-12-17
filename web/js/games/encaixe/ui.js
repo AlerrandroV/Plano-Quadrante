@@ -86,7 +86,7 @@ function panelOf(state, ctx, watching) {
   let controls;
   if (state.phase === 'over') {
     controls = messagePanel({
-      title: state.lines >= R.GOAL_LINES ? 'Mandou bem!' : 'Fim de jogo',
+      title: state.lines >= R.GOAL_LINES ? 'Meta batida' : 'Fim de jogo',
       body: `${state.score} pontos · ${state.lines} ${state.lines === 1 ? 'linha' : 'linhas'}.`,
       buttons: watching ? [] : [btn('Jogar de novo', () => ctx.send({ type: 'restart' }), 'primary')],
     });
@@ -106,7 +106,7 @@ function panelOf(state, ctx, watching) {
   }
   return playerPanel({
     color: p.color, name: p.name, me: !watching, bare: true, controls,
-    tags: state.phase === 'over' && state.lines >= R.GOAL_LINES ? [{ text: 'META', kind: 'win' }] : [],
+    tags: state.phase === 'over' && state.lines >= R.GOAL_LINES ? [{ text: 'Meta', kind: 'win' }] : [],
     stats: [{ icon: 'trofeu', label: 'Pontos', value: state.score }, { icon: 'board', label: 'Linhas', value: state.lines }],
   });
 }
@@ -236,20 +236,20 @@ function paint(g, t) {
   if (s.phase === 'paused') {
     g.fillStyle = 'rgba(47,61,54,.82)'; g.fillRect(X0, Y0, R.COLS * CELL, R.ROWS * CELL);
     g.fillStyle = '#ffffff'; g.font = `700 18px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('PAUSADO', X0 + (R.COLS * CELL) / 2, Y0 + (R.ROWS * CELL) / 2);
+    g.fillText('Pausado', X0 + (R.COLS * CELL) / 2, Y0 + (R.ROWS * CELL) / 2);
   }
   // Lateral: próximas, pontos, linhas, nível.
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const cx = SIDE + (W - 8 - SIDE) / 2;
-  g.fillStyle = PAL.fog; g.font = `700 10px ${FONT}`;
-  g.fillText('PRÓXIMAS', cx, 18);
+  g.fillStyle = PAL.fog; g.font = `500 12px ${FONT}`;
+  g.fillText('Próximas', cx, 18);
   roundRect(g, SIDE, 28, W - 8 - SIDE, 128, 10); g.fillStyle = '#eef7f2'; g.fill();
   s.queue.slice(0, 3).forEach((k, i) => miniPiece(g, k, cx, 52 + i * 40, i === 0 ? 13 : 10));
-  const rows = [['PONTOS', s.score], ['LINHAS', `${s.lines}/${R.GOAL_LINES}`], ['NÍVEL', s.level]];
+  const rows = [['Pontos', s.score], ['Linhas', `${s.lines}/${R.GOAL_LINES}`], ['Nível', s.level]];
   rows.forEach(([label, value], i) => {
     const y = 176 + i * 46;
-    g.fillStyle = PAL.fog; g.font = `700 10px ${FONT}`; g.fillText(label, cx, y);
-    g.fillStyle = PAL.ink; g.font = `700 19px ${FONT}`; g.fillText(String(value), cx, y + 19);
+    g.fillStyle = PAL.fog; g.font = `500 12px ${FONT}`; g.fillText(label, cx, y);
+    g.fillStyle = PAL.ink; g.font = `600 20px ${FONT}`; g.fillText(String(value), cx, y + 19);
   });
   // Botões.
   BUTTONS.forEach((b, k) => {

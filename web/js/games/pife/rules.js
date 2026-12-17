@@ -49,18 +49,18 @@ export const OPTIONS = [
   {
     id: 'mele', label: 'Melé',
     choices: [
-      { id: 'vira', label: 'Com vira', hint: 'Uma carta virada define os 5 melés (curingas).' },
-      { id: 'sem', label: 'Sem melé', hint: 'Só jogos de cartas normais.' },
+      { id: 'vira', label: 'Com vira', hint: 'Uma carta virada define os 5 melés (curingas)' },
+      { id: 'sem', label: 'Sem melé', hint: 'Só jogos de cartas normais' },
     ],
     default: 'vira',
   },
   {
     id: 'casa', label: 'Da casa', type: 'flags',
     choices: [
-      { id: 'naipe', label: 'Bater de naipe', hint: 'As 9 cartas do mesmo naipe batem (o melé vale qualquer naipe).' },
+      { id: 'naipe', label: 'Bater de naipe', hint: 'As 9 cartas do mesmo naipe batem (o melé vale qualquer naipe)' },
       { id: 'semPar', label: 'Mão sem par', hint: 'Recebeu 9 cartas sem nenhum par? Bate de cara.' },
       { id: 'choque', label: 'Choque', hint: 'Anunciou que bateu sem ter batido, ou chegou atrasado no descarte? Só bate com carta do monte.' },
-      { id: 'coringa', label: 'Com coringa', hint: 'Entram os 4 coringas do baralho, que valem qualquer carta.' },
+      { id: 'coringa', label: 'Com coringa', hint: 'Entram os 4 coringas do baralho, que valem qualquer carta' },
     ],
     default: ['naipe', 'semPar', 'choque'],
   },
@@ -399,7 +399,7 @@ function claim(s, idx, card) {
   s.discard.push(w.discard);
   const outOfTurn = s.turn !== idx;
   s.turn = idx;
-  log(s, `${me.name} pegou ${name(top)} do descarte${outOfTurn ? ' fora da vez' : ''}!`);
+  log(s, `${me.name} pegou ${name(top)} do descarte${outOfTurn ? ' fora da vez' : ''}.`);
   return win(s, idx, { kind: w.kind, groups: w.groups });
 }
 
@@ -408,7 +408,7 @@ function falseCall(s, idx, why = 'os jogos não fecham') {
   const me = s.players[idx];
   if (s.house.choque) {
     me.choque = true;
-    log(s, `${me.name} deu CHOQUE (${why})! Agora só bate com carta do monte.`);
+    log(s, `${me.name} deu choque (${why}). Agora só bate com carta do monte.`);
     s.last = { seq: ++s.seq, kind: 'choque', pid: idx };
   } else {
     log(s, `${me.name} não bateu: ${why}.`);
@@ -423,6 +423,6 @@ function win(s, idx, { kind, groups }) {
   s.result = { kind, groups };
   s.last = { seq: ++s.seq, kind: 'win', pid: idx };
   const how = { jogos: 'com 3 jogos', naipe: 'de naipe', semPar: 'com a mão sem par' }[kind];
-  log(s, `${s.players[idx].name} bateu ${how}!`);
+  log(s, `${s.players[idx].name} bateu ${how}.`);
   return s;
 }

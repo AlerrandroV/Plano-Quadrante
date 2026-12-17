@@ -55,7 +55,7 @@ function panelOf(state, ctx, watching) {
   let controls;
   if (state.phase === 'over') {
     controls = messagePanel({
-      title: 'Montado!',
+      title: 'Montado',
       body: `${state.moves} jogadas em ${clock(state.endedAt - state.startedAt)}.`,
       buttons: watching ? [] : [btn('Novo jogo', () => ctx.send({ type: 'restart' }), 'primary')],
     });
@@ -68,7 +68,7 @@ function panelOf(state, ctx, watching) {
   }
   return playerPanel({
     color: p.color, name: p.name, me: !watching, bare: true, controls,
-    tags: state.won ? [{ text: 'MONTADO', kind: 'win' }] : [],
+    tags: state.won ? [{ text: 'Montado', kind: 'win' }] : [],
     stats: [{ icon: 'board', label: 'Jogadas', value: state.moves }],
   });
 }

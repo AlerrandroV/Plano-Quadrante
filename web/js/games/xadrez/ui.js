@@ -169,11 +169,11 @@ function material(state, side) {
 function chessPanel(state, i, { controls = null, flipped = false, me = false, bare = false } = {}) {
   const p = state.players[i];
   const opp = p.side === 'w' ? 'b' : 'w';
-  const tags = [{ text: p.side === 'w' ? 'BRANCAS' : 'PRETAS', kind: 'side' }];
+  const tags = [{ text: p.side === 'w' ? 'Brancas' : 'Pretas', kind: 'side' }];
   const lead = material(state, p.side) - material(state, opp);
   if (lead > 0) tags.push({ text: `+${lead}`, kind: 'lead' });
-  if (state.phase === 'play' && state.check && state.turn === p.side) tags.push({ text: 'XEQUE', kind: 'alert' });
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (state.phase === 'play' && state.check && state.turn === p.side) tags.push({ text: 'Xeque', kind: 'alert' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   const caps = X.captured(state, opp);
   const total = Object.values(caps).reduce((a, b) => a + b, 0);
   return playerPanel({
@@ -200,7 +200,7 @@ function controlsPanel(state, ctx, { myTurn, meIdx }) {
 
   if (state.phase === 'over') {
     const w = state.winner != null ? state.players[state.winner] : null;
-    title = w ? `${w.name} venceu!` : 'Empate!';
+    title = w ? `${w.name} venceu` : 'Empate';
     body = `Fim: ${state.endReason}.`;
     if (playing || ctx.shared) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (state.drawOffer != null && ctx.bots?.has(state.players[1 - state.drawOffer].id)) {
@@ -214,7 +214,7 @@ function controlsPanel(state, ctx, { myTurn, meIdx }) {
     buttons.push(btn('Aceitar', () => ctx.send({ type: 'answer-draw', accept: true }, as), 'primary'));
     buttons.push(btn('Recusar', () => ctx.send({ type: 'answer-draw', accept: false }, as)));
   } else if (myTurn) {
-    title = state.check ? 'Xeque! Proteja o rei.' : 'Sua vez';
+    title = state.check ? 'Xeque: proteja o rei' : 'Sua vez';
     body = ui.sel != null ? 'Toque numa casa marcada.' : 'Toque numa peça sua.';
     if (state.last) body = `Último lance: ${state.last.san}. ${body}`;
   } else {

@@ -169,8 +169,8 @@ function playSounds(state, ctx, meIdx) {
 function dominoPanel(state, i, { controls = null, me = false } = {}) {
   const p = state.players[i];
   const tags = [];
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
-  else if (state.phase === 'round' && state.roundResult?.winner === i) tags.push({ text: 'BATEU', kind: 'win' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
+  else if (state.phase === 'round' && state.roundResult?.winner === i) tags.push({ text: 'Bateu', kind: 'win' });
   const stats = [{ icon: 'domino', label: 'Peças na mão', value: p.handCount ?? p.hand.length }];
   if (state.mode === 'pontos') stats.push({ icon: 'trofeu', label: `Pontos (meta ${state.target})`, value: p.score });
   return playerPanel({
@@ -189,12 +189,12 @@ function controlsPanel(state, ctx, { meIdx, myTurn, plays, myHand }) {
 
   if (state.phase === 'over') {
     const w = state.winner != null ? state.players[state.winner] : null;
-    title = w ? `${w.name} venceu!` : 'Empate!';
+    title = w ? `${w.name} venceu` : 'Empate';
     body = state.mode === 'pontos' ? `Placar: ${state.players.map((p) => `${p.name} ${p.score}`).join(' · ')}` : reasonText(state);
     if (meIdx >= 0) buttons.push(btn('Jogar de novo', () => send({ type: 'restart' }), 'primary'));
   } else if (state.phase === 'round') {
     const w = state.roundResult.winner != null ? state.players[state.roundResult.winner] : null;
-    title = w ? `${w.name} ${state.roundResult.reason === 'batida' ? 'bateu' : 'venceu (trancou)'}!` : 'Trancou empatado';
+    title = w ? `${w.name} ${state.roundResult.reason === 'batida' ? 'bateu' : 'venceu (trancou)'}` : 'Trancou empatado';
     body = w && state.roundResult.bonus ? `+${state.roundResult.bonus} pontos das mãos.` : '';
     if (meIdx >= 0) buttons.push(btn('Próxima rodada', () => send({ type: 'next-round' }), 'primary'));
   } else if (myTurn) {
@@ -202,8 +202,8 @@ function controlsPanel(state, ctx, { meIdx, myTurn, plays, myHand }) {
       const opts = ui.sel != null ? plays.filter((p) => p.id === ui.sel) : [];
       if (opts.length > 1) {
         title = 'Em qual ponta?';
-        buttons.push(btn('< Esquerda', () => play(ctx, ui.sel, 'L'), 'primary'));
-        buttons.push(btn('Direita >', () => play(ctx, ui.sel, 'R'), 'primary'));
+        buttons.push(btn('Esquerda', () => play(ctx, ui.sel, 'L'), 'primary back'));
+        buttons.push(btn('Direita', () => play(ctx, ui.sel, 'R'), 'primary fwd'));
       } else {
         title = 'Sua vez';
         body = state.mustPlay != null ? `Comece com a carroça ${R.tileName(state.mustPlay)}.` : 'Toque numa peça destacada.';

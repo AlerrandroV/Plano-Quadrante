@@ -67,7 +67,7 @@ function panelOf(state, ctx, watching = false) {
   let controls;
   if (state.phase === 'over') {
     controls = messagePanel({
-      title: 'Resolvido!',
+      title: 'Resolvido',
       body: `${clock(state.endedAt - state.startedAt)}${state.hints ? ` · ${state.hints} ${state.hints === 1 ? 'dica' : 'dicas'}` : ' · sem dicas'}.`,
       buttons: watching ? [] : [btn('Novo jogo', () => ctx.send({ type: 'restart' }), 'primary')],
     });
@@ -80,7 +80,7 @@ function panelOf(state, ctx, watching = false) {
   }
   return playerPanel({
     color: p.color, name: p.name, me: !watching, bare: true, controls,
-    tags: state.won ? [{ text: 'RESOLVIDO', kind: 'win' }] : [],
+    tags: state.won ? [{ text: 'Resolvido', kind: 'win' }] : [],
     stats: [{ icon: 'board', label: 'Casas vazias', value: state.grid.filter((n) => !n).length }],
   });
 }

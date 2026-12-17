@@ -23,9 +23,9 @@ export const OPTIONS = [
   {
     id: 'nivel', label: 'Nível',
     choices: [
-      { id: 'facil', label: 'Fácil', hint: 'Tira 1 carta do monte por vez.' },
-      { id: 'medio', label: 'Médio', hint: 'Tira 2 cartas por vez (só a de cima vale).' },
-      { id: 'dificil', label: 'Difícil', hint: 'Tira 3 cartas por vez (só a de cima vale).' },
+      { id: 'facil', label: 'Fácil', hint: 'Tira 1 carta do monte por vez' },
+      { id: 'medio', label: 'Médio', hint: 'Tira 2 cartas por vez (só a de cima vale)' },
+      { id: 'dificil', label: 'Difícil', hint: 'Tira 3 cartas por vez (só a de cima vale)' },
     ],
     default: 'facil',
   },

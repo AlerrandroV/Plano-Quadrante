@@ -38,7 +38,7 @@ export function startLocal(root, { inApp = false, onExit = null } = {}) {
       strip: scoreStrip(rows, { title: 'Placar', onReset: resetScores }),
     });
     mount(root,
-      exit ? h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small', onclick: exit }, '< Menu')) : null,
+      exit ? h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small back', onclick: exit }, 'Menu')) : null,
       h('section', { class: 'card home' },
         h('h2', {}, 'Escolha o jogo'),
         catalog({
@@ -46,10 +46,12 @@ export function startLocal(root, { inApp = false, onExit = null } = {}) {
           // Jogos de mão escondida: aqui, só você contra robôs.
           notes: Object.fromEntries(GAMES.filter((g) => g.noSharedScreen).map((g) => [g.id, 'Você x robôs'])),
         })),
-      rows.length ? h('div', { class: 'score-wrap only-wide' },
-        scoreboard(rows, { title: 'Placar desta mesa' }),
-        h('button', { class: 'px-btn small', onclick: resetScores }, 'Zerar placar')) : null,
-      inApp ? null : apkBanner());
+      // Computador: placar e "Baixar app" numa coluna ao lado dos jogos.
+      rows.length || !inApp ? h('div', { class: 'home-side only-wide' },
+        rows.length ? h('div', { class: 'score-wrap' },
+          scoreboard(rows, { title: 'Placar desta mesa' }),
+          h('button', { class: 'px-btn small', onclick: resetScores }, 'Zerar placar')) : null,
+        inApp ? null : apkBanner()) : null);
   }
 
   function setupScreen(game) {
@@ -121,7 +123,7 @@ export function startLocal(root, { inApp = false, onExit = null } = {}) {
               }, s.bot ? levelLabel(s.bot) : 'Pessoa') : null));
       });
       mount(root,
-        h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small', onclick: catalogScreen }, '< Jogos')),
+        h('div', { class: 'toolbar' }, h('button', { class: 'px-btn small back', onclick: catalogScreen }, 'Jogos')),
         h('section', { class: 'card setup-card' },
           h('div', { class: 'setup-head' }, gameArt(game, 'game-art small'),
             h('div', {}, h('h2', {}, game.name), h('p', { class: 'muted' }, capacityText(game)))),
@@ -134,7 +136,7 @@ export function startLocal(root, { inApp = false, onExit = null } = {}) {
             }, String(n)))) : null,
           optionsPicker(game, opts, (v) => { opts = v; save(); draw(); }),
           solo ? h('p', { class: 'muted hint' }, 'Você x robôs. Com amigos: sala Wi-Fi.')
-            : hasBot(game.id) ? h('p', { class: 'muted hint' }, 'Toque em "Pessoa" para trocar por um robô (Fácil, Médio ou Difícil).') : null,
+            : hasBot(game.id) ? h('p', { class: 'muted hint' }, 'Toque em "Pessoa" para trocar por um robô (Fácil, Médio ou Difícil)') : null,
           h('div', { class: 'seats' + (solo ? ' bots' : '') }, seatRows),
           h('button', { class: 'px-btn primary wide', onclick: () => { save(); play(game, count, seats, opts); } }, 'Começar')));
     }
@@ -202,7 +204,7 @@ export function startLocal(root, { inApp = false, onExit = null } = {}) {
 
     mount(root,
       h('div', { class: 'toolbar' },
-        h('button', { class: 'px-btn small', onclick: async () => { if (await ask('Sair da partida?')) { driver.stop(); setupScreen(game); } } }, '< Sair'),
+        h('button', { class: 'px-btn small back', onclick: async () => { if (await ask('Sair da partida?')) { driver.stop(); setupScreen(game); } } }, 'Sair'),
         menuButton([{ label: 'Placar desta mesa', onClick: () => openScoreboard([...scores.values()], { title: 'Placar desta mesa' }) }])),
       area);
     draw();
@@ -226,9 +228,9 @@ function saveScores(scores) {
 
 function apkBanner() {
   const { apk, releases } = apkDownloadUrl();
-  return h('aside', { class: 'card apk-banner only-wide' },
+  return h('aside', { class: 'card apk-banner' },
     h('p', {},
-      h('strong', { class: 'gold' }, 'Cada um no seu celular? '),
+      h('strong', {}, 'Cada um no seu celular? '),
       'Só quem cria a sala instala o app; os amigos entram pelo navegador, no mesmo Wi-Fi. ',
       h('a', { href: releases, target: '_blank', rel: 'noopener' }, 'Versões')),
     h('a', { class: 'px-btn primary', href: apk, download: '' }, 'Baixar app'));

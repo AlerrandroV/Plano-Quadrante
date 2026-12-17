@@ -158,7 +158,7 @@ function tap(state, ctx, moves, x, y) {
 function panelOf(state, i, extra) {
   const p = state.players[i];
   const tags = [];
-  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (state.phase === 'over' && state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   return playerPanel({
     color: p.color, name: p.name, tags, ...extra,
     turn: state.phase !== 'over' && state.turn === i,
@@ -175,7 +175,7 @@ function controlsPanel(state, ctx, myTurn, moves) {
   if (state.phase === 'over') {
     const w = state.players[state.winner];
     return messagePanel({
-      title: `${w.name} venceu!`, body: 'Todos os peões chegaram ao centro.',
+      title: `${w.name} venceu`, body: 'Todos os peões chegaram ao centro.',
       buttons: iPlay ? [btn('Jogar de novo', () => ctx.send({ type: 'restart' }), 'primary')] : [],
     });
   }

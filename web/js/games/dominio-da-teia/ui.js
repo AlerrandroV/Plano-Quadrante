@@ -179,9 +179,9 @@ function onBoardTap(state, ctx, x, y, myTurn) {
 function playerPanel(state, i, { controls = null, flipped = false, me = false } = {}) {
   const p = state.players[i];
   const tags = [];
-  if (p.eliminated) tags.push({ text: 'FORA', kind: 'out' });
-  else if (p.skip > 0) tags.push({ text: 'BLOQ.' });
-  if (state.winner === i) tags.push({ text: 'VENCEU', kind: 'win' });
+  if (p.eliminated) tags.push({ text: 'Fora', kind: 'out' });
+  else if (p.skip > 0) tags.push({ text: 'Bloq.' });
+  if (state.winner === i) tags.push({ text: 'Venceu', kind: 'win' });
   return panel({
     color: p.color, name: p.name, me, flipped, controls, tags,
     turn: i === state.current && state.phase !== 'over',
@@ -207,7 +207,7 @@ function controlsPanel(state, ctx, { myTurn, rolling }) {
 
   if (state.phase === 'over') {
     const w = state.players[state.winner];
-    title = w ? `${w.name} venceu!` : 'Fim de jogo';
+    title = w ? `${w.name} venceu` : 'Fim de jogo';
     body = w ? `${w.name} capturou ${w.captives.length} peças inimigas.` : '';
     buttons.push(btn('Jogar de novo', () => send({ type: 'restart' })));
   } else if (!myTurn) {
@@ -218,13 +218,13 @@ function controlsPanel(state, ctx, { myTurn, rolling }) {
   } else {
     switch (state.phase) {
       case 'roll':
-        title = 'Sua vez!';
+        title = 'Sua vez';
         body = 'Toque nos dados.';
         buttons.push(btn('Rolar dados', () => send({ type: 'roll' }), 'primary blink'));
         break;
       case 'card': {
         const card = G.CARDS[state.card];
-        title = 'Números iguais!';
+        title = 'Números iguais';
         body = cardView(card);
         const usable = G.cardUsable(state);
         buttons.push(btn(usable ? 'Usar agora' : 'Sem alvo', () => send({ type: 'card', use: true }), 'primary', !usable));
@@ -258,7 +258,7 @@ function controlsPanel(state, ctx, { myTurn, rolling }) {
           buttons.push(btn('Cancelar', () => { ui.selected = null; rerender(); }));
         } else {
           const mustCapture = legal[0].capture;
-          title = mustCapture ? 'Captura obrigatória!' : 'Sua jogada';
+          title = mustCapture ? 'Captura obrigatória' : 'Sua jogada';
           const canPlace = legal.some((a) => a.type === 'place');
           const canMove = legal.some((a) => a.type === 'move');
           body = canPlace && canMove ? 'Ponha uma aranha num ponto marcado ou mova uma com seta.'
@@ -379,9 +379,9 @@ export const RULES = {
     ['Na sua vez, role os dois dados. O dado ', c('c-laranja', 'quente'), ' anda na horizontal (',
       c('c-vermelho', 'vermelho ←'), ', ', c('c-laranja', 'laranja →'), '). O dado ', c('c-azul', 'frio'),
       ' anda na vertical (', c('c-verde', 'verde ↓'), ', ', c('c-azul', 'azul ↑'), ').'],
-    'Use UM dos dados: ponha uma aranha da reserva contando a partir do centro, ou mova uma aranha sua.',
+    'Use só um dos dados: ponha uma aranha da reserva contando a partir do centro, ou mova uma aranha sua.',
     'A teia acaba na borda: não dá para fazer um movimento que sairia dela.',
-    'Cair numa aranha inimiga é captura (obrigatória!). Ela vai para o seu cativeiro, a sua aranha sobe de nível e você joga de novo.',
+    'Cair numa aranha inimiga é captura, e ela é obrigatória. A aranha capturada vai para o seu cativeiro, a sua aranha sobe de nível e você joga de novo.',
     'Aranhas com nível podem, depois de mover, andar até esse número de pontos extras em linha reta (até a borda).',
     'Dados com números iguais dão uma carta especial: use na hora ou descarte.',
     'Vence quem capturar 6 aranhas (2 jogadores) ou 8 (3 ou 4), ou quem sobrar com aranhas.',
