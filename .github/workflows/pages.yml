@@ -1,5 +1,6 @@
 # Publica a pasta web/ no GitHub Pages (modo "mesma tela").
-# Requisito (uma vez só): Settings → Pages → Source: "GitHub Actions".
+# Requisitos (uma vez só): Settings → Pages → Source: "GitHub Actions" e,
+# em Settings → Environments → github-pages, liberar o branch main.
 name: Site (GitHub Pages)
 
 on:
@@ -26,8 +27,21 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      # O site fica na raiz; o endereço antigo (.../web/) redireciona para ela.
+      - name: Montar o site
+        run: |
+          cp -r web _site
+          mkdir -p _site/web
+          cat > _site/web/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Plano Quadrante</title>
+          <meta http-equiv="refresh" content="0; url=../">
+          <script>location.replace('../' + location.search + location.hash);</script>
+          <p><a href="../">Abrir o Plano Quadrante</a></p>
+          HTML
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4

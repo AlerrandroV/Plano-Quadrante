@@ -611,8 +611,10 @@ posição inicial e de posições com roques, en passant e promoções.
 
 - **Regras originais:** `docs/regras-oficiais.pdf` e `docs/manual-original.html`.
 - **Site:** `.github/workflows/pages.yml` publica `web/` a cada push na
-  `main`. Ative uma vez em *Settings → Pages → Source: GitHub Actions*.
-  Se o Pages estiver publicando a raiz de um branch ("Deploy from a branch"),
+  `main`. Ative uma vez em *Settings → Pages → Source: GitHub Actions* e
+  libere o `main` em *Settings → Environments → github-pages → Deployment
+  branches and tags*. O site fica na raiz (`<dono>.github.io/Plano-Quadrante/`)
+  e o endereço antigo `.../web/` redireciona para ela. Se o Pages estiver publicando a raiz de um branch ("Deploy from a branch"),
   o `index.html` da raiz leva direto para `web/` (em vez de mostrar este README).
 - **APK:** `.github/workflows/android.yml` compila e cria uma Release nova a
   cada mudança em `web/` ou `android/` na `main`. O botão do site aponta
